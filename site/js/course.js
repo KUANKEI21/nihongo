@@ -1,7 +1,7 @@
 // 課程列表、上課流程、假名日、測驗
 import{$,$$,esc,jp,jpp,ruby,plain,kanaOf,sents,shuffle,load,toast,addD}from'./util.js';
 import*as C from'./core.js';import{L}from'./core.js';import*as K from'./cards.js';import{KANA,pitch,readOK}from'./kana.js';
-import{play,stop,voices,SPD,U,speak}from'./audio.js';import{quizItem,runQuiz,furi,scriptHTML,scUnits}from'./quiz.js';import{strokePlayer,writePad}from'./write.js';import{recorder}from'./speech.js';
+import{play,stop,voices,SPD,U,speak}from'./audio.js';import{quizItem,runQuiz,furi,scriptHTML,scUnits}from'./quiz.js';import{strokePlayer,writePad}from'./write.js';import{recorder}from'./speech.js';import{kanaMemo}from'./memory.js';
 const S=()=>C.S;const les=id=>S().les[id]||(S().les[id]={st:[]});
 export const STEPS=['開場','寓言','會話','生詞','文法 1','文法 2','文法 3','文法 4','聽力','閱讀','跟讀','作文','小測'];
 let openLv=null;
@@ -16,7 +16,7 @@ export function kanaDay(el,n){n=Math.min(6,Math.max(1,+n||1));const ks=KANA.filt
   el.innerHTML=`<div class="wrap"><a class="back" href="#course">← 課程</a><h1>第 ${n} 天：${st}</h1><div class="note">${n===1?'日語一個假名就是一拍，長短要一樣。先點每個字聽三次，看字源（平假名全部來自漢字草書），再看筆順。不用背順序，今天的目標只是「看到就唸得出來」。':n===3?'加兩點（゛）變濁音，加圈（゜）變半濁音；小寫的ゃゅょ和前一個字合成一拍。規律記住就好，不用逐個死背。':n===4?'片假名和平假名發音完全一樣，只是寫法不同，用來寫外來語、角色名、招式名。它取自漢字的一部分，線條硬。':n===6?'今天是外來語專用的組合音，動漫角色名和招式名常用。':'先聽再看，邊聽邊跟著唸出聲。'}</div>
   ${[['basic','清音'],['daku','濁音・半濁音'],['yoon','拗音（合成一拍）'],['extra','外來語組合']].filter(([x])=>g(x).length).map(([x,t])=>`<h3>${t}</h3><div class="kg">${g(x).map(cell).join('')}</div>`).join('')}<div id="kd"></div>
   <div class="btns stick"><a class="btn" href="#tool/kana">讀音快打</a><button class="pri" id="kgo">開始記憶卡（${ks.filter(k=>!S().cards[k.id]).length} 張新）</button>${C.done('K'+n)?'':'<button id="kdone">這天完成</button>'}</div></div>`;
-  el.onclick=async e=>{const b=e.target.closest('[data-k]');if(b){const k=KANA.find(x=>x.id===b.dataset.k),o=KANA.find(x=>x.t!==k.t&&x.r===k.r&&x.grp===k.grp&&x.row===k.row);play([U(k.g,'N5')]);const d=$('#kd');d.innerHTML=`<div class="kdet"><div id="sp"></div><div><b class="jp big" lang="ja">${k.g}</b> ${k.r}<p class="mute">${k.o?(k.t==='h'?`來自「${k.o}」的草書`:`取自「${k.o}」的一部分`):''}${o?`・${o.t==='h'?'平':'片'}假名：${o.g}`:''}</p><div id="wp"></div></div></div>`;strokePlayer($('#sp'),k.g);writePad($('#wp'),k.g);d.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+  el.onclick=async e=>{const b=e.target.closest('[data-k]');if(b){const k=KANA.find(x=>x.id===b.dataset.k),o=KANA.find(x=>x.t!==k.t&&x.r===k.r&&x.grp===k.grp&&x.row===k.row);play([U(k.g,'N5')]);const d=$('#kd');d.innerHTML=`<div class="kdet"><div id="sp"></div><div><b class="jp big" lang="ja">${k.g}</b> ${k.r}<p class="mute">${k.o?(k.t==='h'?`來自「${k.o}」的草書`:`取自「${k.o}」的一部分`):''}${o?`・${o.t==='h'?'平':'片'}假名：${o.g}`:''}</p>${kanaMemo(k.g)}<div id="wp"></div></div></div>`;strokePlayer($('#sp'),k.g);writePad($('#wp'),k.g);d.scrollIntoView({block:'nearest',behavior:'smooth'});return}
     if(e.target.id==='kgo'){K.start($('.wrap',el),{filter:c=>c.kind==='kana'&&(c.day===n||S().cards[c.id]),kana:1,onDone:()=>{C.tickHref('#kanaday/'+n);if(ks.every(k=>S().cards[k.id])&&!C.done('K'+n)){C.finishUnit('K'+n);toast('第 '+n+' 天完成')}}})}
     if(e.target.id==='kdone'){C.finishUnit('K'+n);ks.forEach(k=>{if(!S().cards[k.id])S().cards[k.id]={s:0,n:0,d:C.today(),f:C.today()}});C.save();toast('已完成；沒背熟的會在複習卡出現');location.hash='#today'}}}
 

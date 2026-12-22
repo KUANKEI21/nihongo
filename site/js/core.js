@@ -11,7 +11,7 @@ export const jlptDate=(y,m)=>nthSun(y,m-1);      // 7 月、12 月第一個星�
 export const today=()=>fmt(new Date());
 const startDay=()=>{const n=new Date();return n.getHours()<4?addD(today(),-1):today()};
 const defSet=()=>({start:startDay(),wake:'09:00',sleep:'01:00',busy:[],busyDays:[1,2,3,4,5],focus:60,shift:0,study:[1,2,3,4,5],cap:30,furi:1,rate:1,exN3:'2027-07-04',exN2:'2027-12-05'});
-export const fresh=()=>({v:1,set:defSet(),cards:{},units:{},les:{},chk:{},extra:{},act:{},mode:{},off:{},tests:{},qs:{},papers:[],reads:{},essays:{},custom:[],del:[],upd:0});
+export const fresh=()=>({v:1,set:defSet(),cards:{},units:{},les:{},chk:{},extra:{},act:{},mode:{},off:{},tests:{},qs:{},papers:[],reads:{},memo:{},essays:{},custom:[],del:[],upd:0});
 export let S=fresh();
 let bad=false,onSaved=[];
 // 外來資料（設定連結、備份、雲端）一律驗證格式
@@ -21,9 +21,9 @@ const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},str=(x,n=200)=>typeo
 const mapO=(o,kr,f)=>{const r={};for(const[k,v]of Object.entries(obj(o)))if(kr.test(k)){const x=f(v);if(x!==undefined)r[k]=x}return r};
 const DK=/^\d{4}-\d{2}-\d{2}$/,LK2=/^n[2-5]-\d{2}$/,dt=v=>isD(v)?v:undefined,nv=v=>Number.isFinite(+v)?+v:undefined;
 export const norm=r=>{r=obj(r);const s=fresh();s.set=cleanSet(r.set);s.upd=N(r.upd);if(r.resetAt)s.resetAt=N(r.resetAt);
-  s.cards=mapO(r.cards,/^[^<>"'&]{1,80}$/,c=>c&&isD(c.d)?{s:N(c.s),n:N(c.n),d:c.d,f:isD(c.f)?c.f:c.d}:undefined);
+  s.cards=mapO(r.cards,/^[^<>"'&]{1,80}$/,c=>c&&isD(c.d)?{s:N(c.s),n:N(c.n),...(c.l?{l:N(c.l)}:{}),d:c.d,f:isD(c.f)?c.f:c.d}:undefined);
   s.qs=mapO(r.qs,/^[^<>"'&]{1,80}$/,x=>x&&typeof x==='object'?{n:N(x.n),ok:N(x.ok),w:N(x.w),c:N(x.c),d:isD(x.d)?x.d:''}:undefined);
-  s.units=mapO(r.units,/^[\w-]{1,20}$/,dt);s.reads=mapO(r.reads,/^[\w-]{1,40}$/,dt);for(const k of['extra','act','tests'])s[k]=mapO(r[k],DK,nv);
+  s.memo=mapO(r.memo,/^[^<>"'&]{1,80}$/,v=>str(v,60)||undefined);s.units=mapO(r.units,/^[\w-]{1,20}$/,dt);s.reads=mapO(r.reads,/^[\w-]{1,40}$/,dt);for(const k of['extra','act','tests'])s[k]=mapO(r[k],DK,nv);
   s.mode=mapO(r.mode,DK,v=>['full','busy','min'].includes(v)?v:undefined);s.off=mapO(r.off,DK,v=>v?1:undefined);s.chk=mapO(r.chk,DK,m=>mapO(m,/^\w{1,6}$/,nv));
   s.les=mapO(r.les,LK2,l=>{l=obj(l);const o={st:Array.isArray(l.st)?[...new Set(l.st.map(N).filter(n=>n>=0&&n<13))]:[]};if(l.best)o.best=N(l.best);if(isD(l.d))o.d=l.d;return o});
   s.essays=mapO(r.essays,LK2,e=>{e=obj(e);return{t:str(e.t,4000),at:N(e.at),c:Array.isArray(e.c)?e.c.map(N):[]}});
@@ -46,7 +46,7 @@ export function merge(a,bRaw){const b=norm(fromOld(JSON.parse(JSON.stringify(bRa
   pick('cards',(x,y)=>(x.n||0)>(y.n||0)||(x.n||0)===(y.n||0)&&x.d>y.d);pick('qs',(x,y)=>(x.n||0)>(y.n||0));pick('units',(x,y)=>x<y);
   for(const[i,x]of Object.entries(a.les||{})){const y=r.les[i]||{};r.les[i]={...y,...x,st:[...new Set([...(y.st||[]),...(x.st||[])])],best:Math.max(x.best||0,y.best||0),d:[x.d,y.d].filter(Boolean).sort()[0]};if(!r.les[i].d)delete r.les[i].d}
   for(const[d,m]of Object.entries(a.chk||{}))r.chk[d]={...(r.chk[d]||{}),...m};
-  for(const k of['extra','act','tests'])pick(k,(x,y)=>x>y);pick('reads',(x,y)=>x<y);pick('mode',()=>(a.upd||0)>=(b.upd||0));pick('off',()=>true);pick('essays',(x,y)=>(x.at||0)>(y.at||0));
+  for(const k of['extra','act','tests'])pick(k,(x,y)=>x>y);pick('reads',(x,y)=>x<y);pick('mode',()=>(a.upd||0)>=(b.upd||0));pick('off',()=>true);pick('memo',()=>(a.upd||0)>=(b.upd||0));pick('essays',(x,y)=>(x.at||0)>(y.at||0));
   r.del=[...new Set([...(a.del||[]),...(b.del||[])])].slice(-2000);const dl=new Set(r.del),uni=(x,y,f)=>[...new Map([...(x||[]),...(y||[])].map(o=>[f(o),o])).values()];
   r.custom=uni(b.custom,a.custom,o=>o.id).filter(o=>!dl.has(o.id));r.papers=uni(b.papers,a.papers,o=>o.at||o.d+o.id).sort((x,y)=>(x.at||0)-(y.at||0)).slice(-80);
   r.upd=Math.max(a.upd||0,b.upd||0);return r}
@@ -63,17 +63,20 @@ const aes=async()=>crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA
 async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));return JSON.stringify({enc:1,iv:b64(iv),data:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),new TextEncoder().encode(JSON.stringify(o)))))})}
 async function open(t){let j;try{j=JSON.parse(t)}catch(e){return{}}if(!j||!j.enc)return{state:j&&j.set?j:null,plain:true};try{return{state:JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(j.iv)},await aes(),un(j.data))))}}catch(e){throw Error('KEY')}}
 const find=async()=>(await gh('/gists?per_page=100')).filter(x=>x.files&&x.files[FN]).sort((a,b)=>a.updated_at<b.updated_at?1:-1);
-const create=async()=>{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'日語自學進度（已加密）',public:false,files:{[FN]:{content:await seal(S)}}})});setGist({token:gist.token,id:g.id})};
-const drop=id=>fetch('https://api.github.com/gists/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+gist.token}});
-export async function connectGist(token){gist={token};const L=await find();if(!L.length){await create();sBad('已同步');return}setGist({token,id:L[0].id});await syncNow(true)}
-export async function resetCloud(token){gist={token};for(const g of await find())await drop(g.id);await create();sBad('已同步')}
-async function pull(){let g;try{g=await gh('/gists/'+gist.id)}catch(e){if(e.message!=='404')throw e;const L=await find();if(!L.length){await create();return{}}setGist({token:gist.token,id:L[0].id});g=await gh('/gists/'+gist.id)}
+const create=async()=>{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'日語自學進度（已加密）',public:false,files:{[FN]:{content:await seal(S)}}})});setGist({...gist,id:g.id})};
+// 刪除要確認成功；沒成功就記下來，每次同步再試，期間不顯示「已同步」
+const drop=async id=>{const r=await fetch('https://api.github.com/gists/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+gist.token}});if(!r.ok&&r.status!==404)throw Error('DROP')};
+const later=ids=>setGist({...gist,old:[...new Set([...(gist.old||[]),...ids])]});
+async function purge(){for(const id of gist.old||[]){await drop(id);setGist({...gist,old:gist.old.filter(x=>x!==id)})}}
+export async function connectGist(token){gist={token};const L=await find();if(!L.length){await create();sBad('已同步');return}setGist({token,id:L[0].id});await syncNow(true);if(L.length>1){later(L.slice(1).map(x=>x.id));await syncNow(true)}}
+export async function resetCloud(token){gist={token};const L=await find();await create();later(L.map(x=>x.id));await purge().catch(()=>{});sBad('已同步')}
+async function pull(){let g;try{g=await gh('/gists/'+gist.id)}catch(e){if(e.message!=='404')throw e;const L=await find();if(!L.length){await create();return{}}setGist({...gist,id:L[0].id});g=await gh('/gists/'+gist.id)}
   const f=g.files[FN];if(!f)return{};let t=f.content;if(f.truncated)t=await(await fetch(f.raw_url,{cache:'no-store'})).text();return open(t)}
 export async function syncNow(strict){if(!gist?.id)return;lastSync=Date.now();if(busy){again=true;return}busy=true;tm=0;sBad('同步中…');let err=null;
   try{const r=await pull();if(r.state){S=merge(S,r.state);memo={};persist()}
-    if(r.plain){const old=gist.id;await create();await drop(old)}else await gh('/gists/'+gist.id,{method:'PATCH',body:JSON.stringify({files:{[FN]:{content:await seal(S)}}})});sBad('已同步 '+new Date().toTimeString().slice(0,5))}
-  catch(e){err=e;sBad(e.message==='KEY'?'雲端進度是用另一個權杖加密的，請到設定重新連接':e.message==='401'?'同步失敗：權杖失效，請到設定重新連接':'同步失敗，先存在這部裝置')}
-  busy=false;if(again){again=false;syncNow()}if(err&&strict)throw err}
+    if(r.plain){const old=gist.id;await create();later([old])}else await gh('/gists/'+gist.id,{method:'PATCH',body:JSON.stringify({files:{[FN]:{content:await seal(S)}}})});await purge();sBad('已同步 '+new Date().toTimeString().slice(0,5))}
+  catch(e){err=e;sBad(e.message==='KEY'?'雲端進度是用另一個權杖加密的，請到設定重新連接':e.message==='DROP'?'新進度已加密上傳，但舊檔還沒刪掉，下次同步會再試':e.message==='401'?'同步失敗：權杖失效，請到設定重新連接':'同步失敗，先存在這部裝置')}
+  busy=false;if(again){again=false;syncNow()}if(err&&strict&&err.message!=='DROP')throw err}
 onSave(()=>{if(gist?.id){clearTimeout(tm);tm=setTimeout(syncNow,8000)}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(tm){clearTimeout(tm);syncNow()}}else if(gist?.id&&Date.now()-lastSync>6e4)syncNow().then(()=>onPull())});
 
