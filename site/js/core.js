@@ -41,7 +41,7 @@ export function replaceState(n){S=norm(n);memo={};persist()}
 function fromOld(o){if(!o||!o.set||!('dst'in o.set))return o;const n=fresh(),s=o.set;n.set.start=s.start||n.set.start;n.set.wake=s.wake||'09:00';n.set.sleep=s.sleep||'01:00';n.set.focus=s.focus||60;n.set.shift=s.dst?60:0;n.set.busy=(s.sess||[]).filter(x=>x[1]).map(x=>x[0]);n.set.busyDays=s.days||[1,2,3,4,5];
   for(const[k,c]of Object.entries(o.cards||{}))if(/^[hk][0-9a-f]+$|^v:|^c/.test(k))n.cards[k]=c;n.custom=(o.custom||[]).map(c=>({id:c.id,w:c.j||c.k,r:c.j?c.k:'',m:c.m}));n.extra=Object.assign({},o.extra);for(const[d,m]of Object.entries(o.chk||{}))n.extra[d]=(n.extra[d]||0)+Object.values(m).reduce((a,b)=>a+b,0);n.upd=o.upd||1;return n}
 export function merge(a,bRaw){const b=norm(fromOld(JSON.parse(JSON.stringify(bRaw||{}))));if((a.resetAt||0)>(b.resetAt||0))return a;if((b.resetAt||0)>(a.resetAt||0))return b;
-  const r=b;r.set=(a.set.at||0)>=(b.set.at||0)?a.set:b.set;
+  const r=b;const sc=x=>(x.at||0)*100+x.busy.length;r.set=sc(a.set)>=sc(b.set)?a.set:b.set;
   const pick=(k,better)=>{for(const[i,x]of Object.entries(a[k]||{})){const y=r[k][i];if(y===undefined||better(x,y))r[k][i]=x}};
   pick('cards',(x,y)=>(x.n||0)>(y.n||0)||(x.n||0)===(y.n||0)&&x.d>y.d);pick('qs',(x,y)=>(x.n||0)>(y.n||0));pick('units',(x,y)=>x<y);
   for(const[i,x]of Object.entries(a.les||{})){const y=r.les[i]||{};r.les[i]={...y,...x,st:[...new Set([...(y.st||[]),...(x.st||[])])],best:Math.max(x.best||0,y.best||0),d:[x.d,y.d].filter(Boolean).sort()[0]};if(!r.les[i].d)delete r.les[i].d}
