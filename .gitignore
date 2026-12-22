@@ -1,0 +1,7 @@
+tools/STATUS.md
+tools/*.log
+tools/tts_mismatch.jsonl
+__pycache__/
+.DS_Store
+.claude/
+tools/GUIDE.md

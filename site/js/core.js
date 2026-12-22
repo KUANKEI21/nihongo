@@ -1,0 +1,139 @@
+// 狀態、儲存、同步、課程引擎
+import{$,fmt,pd,addD,diffD,wd,toM,load,toast,dlabel}from'./util.js';
+import{KANA}from'./kana.js';
+export let IX=null;export const L={};           // index.json 與課程表
+export async function loadIndex(){IX=await load('index');IX.lessons.forEach(l=>L[l.id]=l);buildUnits();return IX}
+
+/* ---------- 狀態 ---------- */
+const LK='nihongo-1';
+const nthSun=(y,m)=>{const d=new Date(y,m,1);d.setDate(1+(7-d.getDay())%7);return fmt(d)};
+export const jlptDate=(y,m)=>nthSun(y,m-1);      // 7 月、12 月第一個星期日
+export const today=()=>fmt(new Date());
+const startDay=()=>{const n=new Date();return n.getHours()<4?addD(today(),-1):today()};
+const defSet=()=>({start:startDay(),wake:'09:00',sleep:'01:00',busy:[],busyDays:[1,2,3,4,5],focus:60,shift:0,study:[1,2,3,4,5],cap:30,furi:1,rate:1,exN3:'2027-07-04',exN2:'2027-12-05'});
+export const fresh=()=>({v:1,set:defSet(),cards:{},units:{},les:{},chk:{},extra:{},act:{},mode:{},off:{},tests:{},qs:{},papers:[],reads:{},essays:{},custom:[],del:[],upd:0});
+export let S=fresh();
+let bad=false,onSaved=[];
+export const norm=r=>{const s=Object.assign(fresh(),r||{});s.set=Object.assign(defSet(),s.set||{});return s};
+try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r)S=norm(r)}catch(e){}
+export const isNew=()=>!S.upd;
+let memo={};export const clearMemo=()=>{memo={}};
+const persist=()=>{try{localStorage.setItem(LK,JSON.stringify(S));bad=false}catch(e){bad=true;toast('⚠ 瀏覽器儲存失敗，請到「設定」下載備份',6000)}};
+export function save(){memo={};S.upd=Date.now();persist();onSaved.forEach(f=>f())}
+export const onSave=f=>onSaved.push(f);
+export function replaceState(n){S=norm(n);memo={};persist()}
+// 舊版（artifact）備份 → 新版
+function fromOld(o){if(!o||!o.set||!('dst'in o.set))return o;const n=fresh(),s=o.set;n.set.start=s.start||n.set.start;n.set.wake=s.wake||'09:00';n.set.sleep=s.sleep||'01:00';n.set.focus=s.focus||60;n.set.shift=s.dst?60:0;n.set.busy=(s.sess||[]).filter(x=>x[1]).map(x=>x[0]);n.set.busyDays=s.days||[1,2,3,4,5];
+  for(const[k,c]of Object.entries(o.cards||{}))if(/^[hk][0-9a-f]+$|^v:|^c/.test(k))n.cards[k]=c;n.custom=(o.custom||[]).map(c=>({id:c.id,w:c.j||c.k,r:c.j?c.k:'',m:c.m}));n.extra=Object.assign({},o.extra);for(const[d,m]of Object.entries(o.chk||{}))n.extra[d]=(n.extra[d]||0)+Object.values(m).reduce((a,b)=>a+b,0);n.upd=o.upd||1;return n}
+export function merge(a,bRaw){const b=norm(fromOld(JSON.parse(JSON.stringify(bRaw||{}))));if((a.resetAt||0)>(b.resetAt||0))return a;if((b.resetAt||0)>(a.resetAt||0))return b;
+  const r=b;r.set=(a.upd||0)>=(b.upd||0)?a.set:b.set;
+  const pick=(k,better)=>{for(const[i,x]of Object.entries(a[k]||{})){const y=r[k][i];if(y===undefined||better(x,y))r[k][i]=x}};
+  pick('cards',(x,y)=>(x.n||0)>(y.n||0)||(x.n||0)===(y.n||0)&&x.d>y.d);pick('qs',(x,y)=>(x.n||0)>(y.n||0));pick('units',(x,y)=>x<y);
+  for(const[i,x]of Object.entries(a.les||{})){const y=r.les[i]||{};r.les[i]={...y,...x,st:[...new Set([...(y.st||[]),...(x.st||[])])],best:Math.max(x.best||0,y.best||0),d:[x.d,y.d].filter(Boolean).sort()[0]};if(!r.les[i].d)delete r.les[i].d}
+  for(const[d,m]of Object.entries(a.chk||{}))r.chk[d]={...(r.chk[d]||{}),...m};
+  for(const k of['extra','act','tests'])pick(k,(x,y)=>x>y);pick('reads',(x,y)=>x<y);pick('mode',()=>(a.upd||0)>=(b.upd||0));pick('off',()=>true);pick('essays',(x,y)=>(x.at||0)>(y.at||0));
+  r.del=[...new Set([...(a.del||[]),...(b.del||[])])].slice(-2000);const dl=new Set(r.del),uni=(x,y,f)=>[...new Map([...(x||[]),...(y||[])].map(o=>[f(o),o])).values()];
+  r.custom=uni(b.custom,a.custom,o=>o.id).filter(o=>!dl.has(o.id));r.papers=uni(b.papers,a.papers,o=>o.at||o.d+o.id).sort((x,y)=>(x.at||0)-(y.at||0)).slice(-80);
+  r.upd=Math.max(a.upd||0,b.upd||0);return r}
+
+/* ---------- 選用同步：GitHub Gist（私人） ---------- */
+const GK='nihongo-gist';export let gist=null;try{gist=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){}
+export let syncText='進度存在這部裝置';const sBad=t=>{syncText=t;const e=$('#sync');if(e)e.textContent=t};
+export function setGist(g){gist=g;try{g?localStorage.setItem(GK,JSON.stringify(g)):localStorage.removeItem(GK)}catch(e){}sBad(g?'已連接雲端同步':'進度存在這部裝置')}
+const gh=(p,o={})=>fetch('https://api.github.com'+p,{cache:'no-store',...o,headers:{Authorization:'Bearer '+gist.token,Accept:'application/vnd.github+json',...(o.headers||{})}}).then(async r=>{if(!r.ok)throw Error(r.status);return r.json()});
+const FN='nihongo-progress.json';let tm=0,busy=false,again=false;
+export async function connectGist(token){gist={token};const L=await gh('/gists?per_page=100');let g=L.find(x=>x.files&&x.files[FN]);if(!g)g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'日語自學進度（私人）',public:false,files:{[FN]:{content:'{}'}}})});setGist({token,id:g.id});await syncNow()}
+async function pull(){const g=await gh('/gists/'+gist.id),f=g.files[FN];if(!f)return null;let t=f.content;if(f.truncated)t=await(await fetch(f.raw_url,{cache:'no-store'})).text();try{return JSON.parse(t)}catch(e){return null}}
+export async function syncNow(){if(!gist?.id)return;if(busy){again=true;return}busy=true;tm=0;sBad('同步中…');
+  try{const r=await pull();if(r&&r.set){S=merge(S,r);memo={};persist()}await gh('/gists/'+gist.id,{method:'PATCH',body:JSON.stringify({files:{[FN]:{content:JSON.stringify(S)}}})});sBad('已同步 '+new Date().toTimeString().slice(0,5))}
+  catch(e){sBad(e.message==='401'?'同步失敗：權杖失效，請到設定重新連接':'同步失敗，先存在這部裝置')}
+  busy=false;if(again){again=false;syncNow()}}
+onSave(()=>{if(gist?.id){clearTimeout(tm);tm=setTimeout(syncNow,8000)}});
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(tm){clearTimeout(tm);syncNow()}}});
+
+/* ---------- 課程單元 ---------- */
+export let UNITS=[];const UI={};
+function buildUnits(){UNITS=[];for(let i=1;i<=6;i++)UNITS.push({id:'K'+i,k:'kana',n:i,seg:'kana'});
+  const seg=(ls,name)=>{let buf=[],r=0;ls.forEach((l,i)=>{UNITS.push({id:l.id,k:'les',lv:l.lv,seg:name});buf.push(l.id);if(buf.length===4||i===ls.length-1){r++;UNITS.push({id:'R-'+name+'-'+r,k:'rev',ls:buf,lv:l.lv,seg:name});buf=[]}})};
+  seg(IX.lessons.filter(l=>l.lv==='N5'||l.lv==='N4'),'base');seg(IX.lessons.filter(l=>l.lv==='N3'),'n3');seg(IX.lessons.filter(l=>l.lv==='N2'),'n2');UNITS.forEach((u,i)=>{u.i=i;UI[u.id]=u})}
+export const unit=id=>UI[id];
+export const unitName=u=>u.k==='kana'?`假名第 ${u.n} 天`:u.k==='rev'?`複習課（${lname(u.ls[0])}–${L[u.ls[u.ls.length-1]].no} 課）`:lname(u.id)+' '+L[u.id].t;
+export const lname=id=>`${L[id].lv} 第 ${L[id].no} 課`;
+export const done=id=>!!S.units[id];
+export function finishUnit(id){if(!S.units[id]){S.units[id]=learnDay();save()}}
+const PRE_N3=['kana','base','n3'];
+export const nextUnit=()=>UNITS.find(u=>!done(u.id));
+export const prep3=()=>addD(S.set.exN3,-20),prep2=()=>addD(S.set.exN2,-27);
+/* 凌晨還沒睡時，仍算前一天 */
+export function ctx(){const n=new Date(),nm=n.getHours()*60+n.getMinutes(),t=today();let w0=toM(S.set.wake),w1=toM(S.set.sleep);if(w1<=w0)w1+=1440;return nm+1440<w1?{ds:addD(t,-1),rel:nm+1440}:{ds:t,rel:nm}}
+export const learnDay=()=>ctx().ds;
+export const isOff=ds=>!!S.off[ds];
+export const studyDay=ds=>S.set.study.includes(wd(ds))&&!isOff(ds);
+// 從今天起，把未完成的單元排到每個上課日（N2 課要等 N3 考完才開始）
+function plan(){if(memo.plan)return memo.plan;const t=learnDay(),o={},rest=UNITS.filter(u=>!done(u.id));let i=0,d=t<S.set.start?S.set.start:t;if(UNITS.some(x=>S.units[x.id]===d))d=addD(d,1);
+  for(let n=0;n<1200&&i<rest.length;n++,d=addD(d,1)){if(!studyDay(d)||!teach(d))continue;if(rest[i].seg==='n2'&&d<=S.set.exN3)continue;o[d]=rest[i++]}return memo.plan=o}
+export function unitFor(ds){return UNITS.find(x=>S.units[x.id]===ds)||(ds>=learnDay()?plan()[ds]:null)||null}
+const teach=d=>{if(d>S.set.exN2)return true;const{exN3,exN2}=S.set;return!(d>=prep3()&&d<=exN3)&&!(d>=prep2())};
+export function stage(ds){const{start,exN3,exN2}=S.set,w=wd(ds);if(ds<start)return{ph:'pre',w};if(ds===exN3)return{ph:'exam',lv:'N3',w};if(ds===exN2)return{ph:'exam',lv:'N2',w};if(ds>exN2)return{ph:'after',lv:'N2',w};
+  if(ds>=prep2())return{ph:'prep',lv:'N2',w,wk:Math.floor(diffD(prep2(),ds)/7)+1};if(ds>=prep3()&&ds<exN3)return{ph:'prep',lv:'N3',w,wk:Math.floor(diffD(prep3(),ds)/7)+1};
+  const u=unitFor(ds)||(studyDay(ds)?null:nearUnit(ds));if(!u||ds>S.set.exN3&&!UNITS.some(x=>!done(x.id))&&!S.units[u.id])return{ph:'solid',lv:ds>exN3?'N2':'N3',w};
+  if(ds<exN3&&u.seg==='n2')return{ph:'solid',lv:'N3',w};
+  return{ph:u.seg==='kana'?'kana':u.seg==='base'?'base':u.seg==='n3'?'n3':'n2',lv:u.lv||'N5',u:studyDay(ds)?u:null,near:u,w}}
+function nearUnit(ds){for(let i=1;i<8;i++){const u=unitFor(addD(ds,-i));if(u)return u}return nextUnit()}
+// 進度落後幾個單元
+export function behind(){const t=learnDay();let n=0;for(let d=S.set.start;d<t;d=addD(d,1))if(studyDay(d)&&teach(d))n++;let cap=UNITS.length;if(t<=S.set.exN3)cap=UNITS.filter(u=>PRE_N3.includes(u.seg)).length;return Math.min(n,cap)-UNITS.filter(u=>S.units[u.id]&&S.units[u.id]<t).length}
+// 照目前進度，某段課程預計哪天上完
+export function finishDate(segs){const l=Object.entries(plan()).filter(([d,u])=>segs.includes(u.seg));return l.length?l[l.length-1][0]:null}
+export const PH={kana:['假名集中','#d23f29','6 天學會兩套假名，之後所有教材都不再用羅馬拼音。'],base:['初級（N5・N4）','#1f3a66','54 課：每課有寓言、會話、4 個文法、聽力、閱讀、跟讀、作文和小測。'],n3:['N3 課程','#1e7a78','36 課，每 4 課一次複習課；多讀故事和題庫穿插進行。'],prep:['考前衝刺','#b8860b','完整模擬試卷計時，其餘時間只做錯題和弱項。'],n2:['N2 課程','#5b3f8c','45 課：抽象議題、商務敬語、書面語。'],solid:['鞏固期','#2f5591','文法二刷、長篇閱讀、分科限時練習。'],after:['N1 之路','#1b1612','保持每天複習，開始讀原文小說。'],exam:['考試日','#1b1612',''],pre:['即將開學','#6b625a','']};
+
+/* ---------- 每日課表 ---------- */
+const P=(k,t,d,min,tag,href)=>({k,t,d,min,tag,href});
+export const modeOf=ds=>S.mode[ds]||'full';
+// 模擬試卷排程
+export function paperPlan(){const k='pp';if(memo[k])return memo[k];const o={},a=prep3(),b=prep2(),sat=(d,n)=>{let x=d;while(wd(x)!==6)x=addD(x,1);return addD(x,7*n)},tue=(d,n)=>{let x=d;while(wd(x)!==2)x=addD(x,1);return addD(x,7*n)};
+  const e3=addD(S.set.exN3,-3),e2=addD(S.set.exN2,-3);[sat(a,0),tue(a,1),sat(a,1),tue(a,2)].forEach((d,i)=>{if(d<=e3)o[d]='n3-'+(i+1)});[sat(b,0),tue(b,1),sat(b,1),tue(b,2),sat(b,2)].forEach((d,i)=>{if(d<=e2)o[d]='n2-'+(i+1)});return memo[k]=o}
+const stories=lv=>IX.stories.filter(s=>s.lv===lv);
+export function nextStory(lv){const o=['N5','N4','N3','N2'];const i=o.indexOf(lv);for(const l of[lv,...o.slice(0,i).reverse()]){const s=stories(l).find(s=>!S.reads[s.id]);if(s)return s}return null}
+const nextPack=()=>IX.packs.find(p=>!S.reads[p.id]);
+export function levelPaper(){for(const[lv,ids]of[['N5',['n5-1','n5-2']],['N4',['n4-1','n4-2']]])if(IX.lessons.filter(l=>l.lv===lv).every(l=>done(l.id)))for(const id of ids)if(!S.papers.some(p=>p.id===id)){const prev=S.papers.filter(p=>p.lv===lv);if(prev.length&&prev[prev.length-1].safe)break;return id}return null}
+const PLEN={N5:90,N4:115,N3:140,N2:155};
+export function periods(ds){const s=stage(ds),w=s.w,m=modeOf(ds);if(s.ph==='pre')return[];
+  if(s.ph==='exam')return[P('ex',`JLPT ${s.lv} 考試日`,'帶准考證、鉛筆、橡皮擦、不會響的手錶。考完今天放假。',0,'exam')];
+  const kana=s.ph==='kana',srs=P('p1','複習卡',kana?'先把今天的新假名全部答對。':'先清到期卡，再學新單字；文法卡也在這裡。',kana?30:45,'srs','#review');
+  const im=(a,b)=>P('im',a,b,45,'immerse'),lv=s.lv||'N5',st=nextStory(lv),pk=nextPack();
+  const drill=P('p6',`題庫：${lv} 練習 20 題`,'新題優先，錯的自動進錯題本。',45,'practice','#drill/'+lv);
+  const story=st?P('p7',`多讀：${st.zh}`,`${st.lv} 故事・${st.kind}。不查字典先讀完一次，再聽一次。`,45,'read','#story/'+st.id):P('p7','多讀：重讀一篇故事','挑一篇看過的，這次只聽不看。',45,'read','#library');
+  if(m==='min')return[{...srs,min:20},P('p5','聽力 15 分鐘','連播最近幾課的會話，聽懂就好。',15,'listen','#listen')];
+  if(isOff(ds))return[{...srs,min:20,d:'今天請假：只清到期卡，課程順延。'}];
+  if(w===0&&!S.set.study.includes(0)){const b=behind();return[srs,...(b>0&&!['prep','solid','after'].includes(s.ph)?[P('mk',`補課：${unitName(nextUnit())}`,`目前落後 ${b} 課，今天補一課就好。`,90,'input',unitHref(nextUnit()))]:[]),im('休息日：動漫或日劇','看喜歡的作品就好，不做筆記。')]}
+  const pp=paperPlan()[ds]||(w===6?levelPaper():null);
+  if(pp){const plv=pp.slice(0,2).toUpperCase();return[P('ex',`完整模擬試卷：${plv} 第 ${pp.slice(3)} 回`,`照考試時間分科計時，約 ${PLEN[plv]} 分鐘，中間不停。`,PLEN[plv],'exam','#exam/'+pp),srs,P('p5','對答案＋錯題分析','每題寫出錯的原因：不認識的詞、文法、沒時間、聽漏。',45,'practice','#exam'),im('輕鬆聽力','動漫或廣播，放鬆腦袋。')]}
+  if(s.ph==='prep')return m==='busy'?[srs,P('p2','錯題本','只做錯過的題。',45,'practice','#drill/'+lv+'/wrong')]:[srs,P('p2','錯題本＋弱項文法','上次模擬錯的題型集中練。',45,'practice','#drill/'+lv+'/wrong'),P('p3','限時讀解','題庫選「讀解」，每題 2–3 分鐘，嚴格計時。',45,'read','#drill/'+lv+'/r'),P('p4','聽解一回','題庫選「聽解」，錯的反覆聽到聽懂。',45,'listen','#drill/'+lv+'/l'),P('p5','文法卡二刷','把相似的文型放在一起比較。',45,'srs','#grammar/'+lv),P('p6','影子跟讀','跟讀會話 30 分鐘，保持嘴巴和耳朵的速度。',45,'listen','#shadow'),im('動漫 45 分鐘','放鬆，但不開中文字幕。')];
+  if(w===6){if(kana)return[srs,P('p2','假名默寫','五十音表不看答案寫一次，忘了的再描。',45,'write','#kana'),P('p3','假名讀音快打','連續答對 50 個為止。',45,'practice','#tool/kana'),im('動漫 45 分鐘','只聽，留意聽得出的詞。')];
+    const b=behind(),near=s.near;return[srs,P('p3','週測','這週上過的課抽 30 題，看哪裡沒記牢。',45,'practice','#test/week'),b>0&&near?P('mk',`補課：${unitName(nextUnit())}`,`目前落後 ${b} 課，週六補回來。`,90,'input',unitHref(nextUnit())):story,P('p5','錯題本','把錯題重做到乾淨。',45,'practice','#drill/'+lv+'/wrong'),pk?P('p6',`特輯：${pk.zh}`,'輕鬆的主題課，看完做 12 題。',45,'input','#pack/'+pk.id):drill,im('動漫或日劇 45 分鐘','日文字幕；抽 3 個詞加入單字卡。')]}
+  if(s.ph==='after')return[srs,drill,story,im('無字幕節目','綜藝、新聞、日劇都可以。')];
+  const u=s.u;
+  if(u&&u.k==='kana'){const nk=KANA.filter(k=>k.day===u.n),nm=u.n<=3?'平假名':'片假名',c=nk.filter(k=>k.grp!=='yoon').slice(0,10).map(k=>k.g).join(' ');return[P('p1',`今天的新假名：${nm}`,`${nk.length} 個。先聽、看字源和筆順，再考自己。`,30,'srs','#kanaday/'+u.n),P('p2','筆順和手寫',`看動畫描紅，每字 3 次：${c} …`,45,'write','#kana/write'),P('p3','假名讀音快打','看字打讀音，速度到每個 2 秒以內。',45,'practice','#tool/kana'),...(m==='busy'?[]:[P('p4','聽辨假名','聽聲音選假名，分清長音、促音、清濁。',45,'listen','#tool/kanaear'),P('p5','寒暄和基本句','特輯「旅行情境句」：先聽，跟著唸。',45,'listen','#pack/p-travel'),P('p6','第二輪複習','把今天的假名不看表默寫一次。',45,'srs','#review')]),im('動漫 30 分鐘','只聽：留意聽得出的詞。')]}
+  if(u&&u.k==='les'){const l=L[u.id],n=lname(u.id),h='#lesson/'+u.id;if(m==='busy')return[{...srs,min:30},P('p2',`${n}：寓言、會話、生詞`,l.t+'・'+l.zh,45,'input',h),P('p3',`${n}：文法＋小測`,l.g.map(g=>g[1]).join('、'),60,'input',h+'/4')];
+    return[srs,P('p2',`${n}：寓言、會話、生詞`,l.t+'・'+l.zh+'。寓言《'+l.f+'》',45,'input',h),P('p3',`${n}：4 個文法`,l.g.map(g=>g[1]).join('、'),45,'input',h+'/4'),P('p4',`${n}：聽力、閱讀`,'先聽再看，讀完全文後答題。',45,'listen',h+'/8'),P('p5',`${n}：跟讀、作文、小測`,'逐句跟讀錄音，寫作文，最後小測 80% 過關。',45,'write',h+'/10'),
+      lv==='N5'||lv==='N4'?(u.i%2?P('p6','動詞變化＋聽寫','變化練到不用想；再聽寫最近三課的句子。',45,'practice','#tools'):story):u.i%2?drill:story,im(lv==='N5'?'動漫 45 分鐘':'動漫或日劇 45 分鐘（日文字幕）',lv==='N5'?'只聽，留意聽得出的詞。':'暫停抄下 1 句，用學過的文型拆解。')]}
+  if(u&&u.k==='rev')return[srs,P('p2','複習測驗',`${unitName(u)}：抽 30 題，80% 過關。`,45,'practice','#test/'+u.id),P('p5','會話連播','這四課的會話不看字連續聽，聽不懂的再看稿。',45,'listen','#listen'),...(m==='busy'?[]:[P('p4','錯題本＋文法卡','錯題重做；弱的文型回課文重讀。',45,'practice','#drill/'+u.lv+'/wrong'),story,drill,im('動漫 45 分鐘（日文字幕）','抽 2 個詞加入單字卡。')])];
+  // 鞏固期
+  const sel=['r','l','g','v'][diffD(S.set.start,ds)%4],sn={r:'讀解',l:'聽解',g:'文法',v:'文字語彙'}[sel];
+  return[srs,P('p2',`${lv} 文法二刷`,'一次比較一組相似文型，每個造一句。',45,'input','#grammar/'+lv),P('p3',`分科練習：${sn}`,'題庫 20 題，限時。',45,'practice',`#drill/${lv}/${sel}`),story,P('p4','聽寫＋影子跟讀','原速聽寫 10 句，再跟讀。',45,'listen','#tool/dict'),P('p5','作文 400 字','題目從最近的課文挑一個，限時 40 分鐘。',45,'write','#write'),im('日劇或新聞 45 分鐘','無字幕，聽完寫三句摘要。')]}
+export const unitHref=u=>!u?'#course':u.k==='kana'?'#kanaday/'+u.n:u.k==='rev'?'#test/'+u.id:'#lesson/'+u.id;
+
+export function frame(ds){const k='fr'+ds;if(memo[k])return memo[k];const st=S.set,w0=toM(st.wake);let w1=toM(st.sleep);if(w1<=w0)w1+=1440;const busy=[];
+  if(st.busyDays.includes(wd(ds)))st.busy.forEach((t,i)=>{let m=(toM(t)+(+st.shift||0))%1440;if(m<w0)m+=1440;if(m<w1)busy.push({s:m,e:Math.min(w1,m+(+st.focus||60)),i})});busy.sort((a,b)=>a.s-b.s);
+  const ps=periods(ds),placed=[],miss=[];let cur=w0;
+  for(const p of ps){if(!p.min)continue;let ok=false,g=0;while(cur+p.min<=w1&&g++<60){const nb=busy.find(b=>b.e>cur);if(nb&&cur>=nb.s-10){cur=nb.e+10;continue}if(!nb||cur+p.min<=nb.s-10){placed.push({...p,s:cur,e:cur+p.min});cur+=p.min+10;ok=true;break}cur=nb.e+10}if(!ok)miss.push(p)}
+  // 排不進的再從頭找空檔
+  for(const p of miss.slice()){let c=w0;const all=[...busy.map(b=>({s:b.s-10,e:b.e+10})),...placed.map(x=>({s:x.s-10,e:x.e+10}))].sort((a,b)=>a.s-b.s);for(const b of all){if(c+p.min<=b.s)break;c=Math.max(c,b.e)}if(c+p.min<=w1){placed.push({...p,s:c,e:c+p.min});miss.splice(miss.indexOf(p),1)}}
+  placed.sort((a,b)=>a.s-b.s);return memo[k]={w0,w1,busy,placed,miss,ps}}
+export const chk=ds=>S.chk[ds]||{};
+// 完成某件事時自動打勾：href 相同的那一節
+export function tickHref(h){const ds=learnDay(),c=S.chk[ds]||(S.chk[ds]={});let hit=false;for(const p of periods(ds))if(p.href===h&&!c[p.k]){c[p.k]=p.min;hit=true}if(hit)save();return hit}
+export const dayMin=ds=>Object.values(chk(ds)).reduce((a,b)=>a+b,0)+(S.extra[ds]||0);
+export function totalMin(){let t=0;for(const d in S.chk)t+=Object.values(S.chk[d]).reduce((a,b)=>a+b,0);for(const d in S.extra)t+=S.extra[d];return t}
+export function streak(){let n=0,o=0;const t=learnDay();if(dayMin(t)<20)o=-1;while(dayMin(addD(t,o))>=20){n++;o--}return n}
+export function projected(to){const k='pj'+to;if(k in memo)return memo[k];const t=learnDay();let m=totalMin()+Math.max(0,periods(t).reduce((a,p)=>a+p.min,0)-dayMin(t));for(let d=addD(t,1),i=0;d<to&&i<800;d=addD(d,1),i++)m+=periods(d).reduce((a,p)=>a+p.min,0);return memo[k]=m}
