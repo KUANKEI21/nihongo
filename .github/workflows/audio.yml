@@ -11,6 +11,7 @@ jobs:
       vv: {image: 'voicevox/voicevox_engine:cpu-latest', ports: ['50021:50021']}
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: for i in $(seq 60); do curl -sf localhost:50021/version && break; sleep 3; done
       - run: touch marker && SHARD=${{ matrix.i }}/18 TMAX=18000 python3 tools/tts.py 50021 ${{ inputs.phases }}
@@ -25,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - uses: actions/download-artifact@v4
         with: {path: dl}
       - run: |

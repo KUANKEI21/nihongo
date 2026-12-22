@@ -14,7 +14,12 @@ const defSet=()=>({start:startDay(),wake:'09:00',sleep:'01:00',busy:[],busyDays:
 export const fresh=()=>({v:1,set:defSet(),cards:{},units:{},les:{},chk:{},extra:{},act:{},mode:{},off:{},tests:{},qs:{},papers:[],reads:{},essays:{},custom:[],del:[],upd:0});
 export let S=fresh();
 let bad=false,onSaved=[];
-export const norm=r=>{const s=Object.assign(fresh(),r||{});s.set=Object.assign(defSet(),s.set||{});return s};
+// 外來資料（設定連結、備份、雲端）一律驗證格式
+const isT=x=>/^\d{2}:\d{2}$/.test(x),isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x),days=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(n=>n>=0&&n<=6))]:null;
+export function cleanSet(x){const d=defSet(),o={...d};x=x&&typeof x==='object'?x:{};for(const k of['start','exN3','exN2'])if(isD(x[k]))o[k]=x[k];for(const k of['wake','sleep'])if(isT(x[k]))o[k]=x[k];for(const k of['focus','shift','cap','furi','rate'])if(Number.isFinite(+x[k]))o[k]=+x[k];if(Array.isArray(x.busy))o.busy=x.busy.filter(isT).slice(0,12);for(const k of['busyDays','study'])o[k]=days(x[k])||d[k];if(!o.study.length)o.study=[1];return o}
+export const norm=r=>{const s=Object.assign(fresh(),r&&typeof r==='object'?r:{});s.set=cleanSet(s.set);const num=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>isD(k)&&Number.isFinite(+v)).map(([k,v])=>[k,+v]));for(const k of['extra','act','tests'])s[k]=num(s[k]);
+  s.papers=(Array.isArray(s.papers)?s.papers:[]).filter(p=>p&&/^n[2-5]-\d$/.test(p.id)&&isD(p.d)).map(p=>({...p,lv:p.id.slice(0,2).toUpperCase(),k:+p.k||0,r:+p.r||0,l:+p.l||0,avg:+p.avg||0,min:+p.min||0}));s.custom=(Array.isArray(s.custom)?s.custom:[]).filter(c=>c&&/^c\w+$/.test(c.id));
+  s.cards=Object.fromEntries(Object.entries(s.cards||{}).filter(([,c])=>c&&isD(c.d)));for(const l of Object.values(s.les||{})){l.st=Array.isArray(l.st)?l.st.map(Number).filter(n=>n>=0&&n<13):[];l.best=+l.best||0}return s};
 try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r)S=norm(r)}catch(e){}
 export const isNew=()=>!S.upd;
 let memo={};export const clearMemo=()=>{memo={}};

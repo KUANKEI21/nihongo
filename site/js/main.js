@@ -13,7 +13,7 @@ let la=Date.now();for(const e of['pointerdown','keydown','scroll'])addEventListe
 setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-la<12e4){const d=C.learnDay();C.S.act[d]=Math.round(((C.S.act[d]||0)+.5)*10)/10;if(C.S.act[d]%5===0&&C.S.upd)C.save()}},30000);
 setInterval(()=>{if(document.body.dataset.v==='today'&&document.visibilityState==='visible'){C.clearMemo();const y=scrollY;H.today(el);scrollTo(0,y)}},60000);
 (async()=>{try{await C.loadIndex()}catch(e){el.innerHTML='<div class="wrap"><div class="note warn">載入失敗，請檢查網路後重新整理。</div></div>';return}
-  const m=location.hash.match(/^#cfg=(.+)$/);if(m){try{const c=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));Object.assign(C.S.set,c);C.save();toast('已套用你的時間設定',4000)}catch(e){}history.replaceState(null,'','#today')}
+  const m=location.hash.match(/^#cfg=(.+)$/);if(m){try{const c=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));C.S.set=C.cleanSet({...C.S.set,...c});C.save();toast('已套用你的時間設定',4000)}catch(e){}history.replaceState(null,'','#today')}
   $('#sync').textContent=C.syncText;if(C.isNew())C.save();navigator.storage?.persist?.().catch(()=>{});
   addEventListener('hashchange',route);await route();K.loadVocab().then(()=>{if(['today','dict','review'].includes(document.body.dataset.v)&&!K.running())route()}).catch(()=>toast('單字庫載入失敗，重新整理再試',5000));
   if(C.gist?.id)C.syncNow().then(()=>{if(document.body.dataset.v==='today')route()});
