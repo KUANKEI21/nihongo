@@ -56,14 +56,24 @@ const GK='nihongo-gist';export let gist=null;try{gist=JSON.parse(localStorage.ge
 export let syncText='進度存在這部裝置';const sBad=t=>{syncText=t;const e=$('#sync');if(e)e.textContent=t};
 export function setGist(g){gist=g;try{g?localStorage.setItem(GK,JSON.stringify(g)):localStorage.removeItem(GK)}catch(e){}sBad(g?'已連接雲端同步':'進度存在這部裝置')}
 const gh=(p,o={})=>fetch('https://api.github.com'+p,{cache:'no-store',...o,headers:{Authorization:'Bearer '+gist.token,Accept:'application/vnd.github+json',...(o.headers||{})}}).then(async r=>{if(!r.ok)throw Error(r.status);return r.json()});
-const FN='nihongo-progress.json';let tm=0,busy=false,again=false;
-export async function connectGist(token){gist={token};const L=await gh('/gists?per_page=100');let g=L.find(x=>x.files&&x.files[FN]);if(!g)g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'日語自學進度（私人）',public:false,files:{[FN]:{content:'{}'}}})});setGist({token,id:g.id});await syncNow()}
-async function pull(){const g=await gh('/gists/'+gist.id),f=g.files[FN];if(!f)return null;let t=f.content;if(f.truncated)t=await(await fetch(f.raw_url,{cache:'no-store'})).text();try{return JSON.parse(t)}catch(e){return null}}
-let lastSync=0,onPull=()=>{};export const setOnPull=f=>{onPull=f};
-export async function syncNow(){if(!gist?.id)return;lastSync=Date.now();if(busy){again=true;return}busy=true;tm=0;sBad('同步中…');
-  try{const r=await pull();if(r&&r.set){S=merge(S,r);memo={};persist()}await gh('/gists/'+gist.id,{method:'PATCH',body:JSON.stringify({files:{[FN]:{content:JSON.stringify(S)}}})});sBad('已同步 '+new Date().toTimeString().slice(0,5))}
-  catch(e){sBad(e.message==='401'?'同步失敗：權杖失效，請到設定重新連接':'同步失敗，先存在這部裝置')}
-  busy=false;if(again){again=false;syncNow()}}
+const FN='nihongo-progress.json';let tm=0,busy=false,again=false,lastSync=0,onPull=()=>{};export const setOnPull=f=>{onPull=f};
+/* 上傳前在裝置上加密（AES-GCM，鑰匙由權杖算出）；GitHub 和拿到網址的人都看不到內容 */
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)},un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const aes=async()=>crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nihongo|'+gist.token)),'AES-GCM',false,['encrypt','decrypt']);
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));return JSON.stringify({enc:1,iv:b64(iv),data:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),new TextEncoder().encode(JSON.stringify(o)))))})}
+async function open(t){let j;try{j=JSON.parse(t)}catch(e){return{}}if(!j||!j.enc)return{state:j&&j.set?j:null,plain:true};try{return{state:JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(j.iv)},await aes(),un(j.data))))}}catch(e){throw Error('KEY')}}
+const find=async()=>(await gh('/gists?per_page=100')).filter(x=>x.files&&x.files[FN]).sort((a,b)=>a.updated_at<b.updated_at?1:-1);
+const create=async()=>{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'日語自學進度（已加密）',public:false,files:{[FN]:{content:await seal(S)}}})});setGist({token:gist.token,id:g.id})};
+const drop=id=>fetch('https://api.github.com/gists/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+gist.token}});
+export async function connectGist(token){gist={token};const L=await find();if(!L.length){await create();sBad('已同步');return}setGist({token,id:L[0].id});await syncNow(true)}
+export async function resetCloud(token){gist={token};for(const g of await find())await drop(g.id);await create();sBad('已同步')}
+async function pull(){let g;try{g=await gh('/gists/'+gist.id)}catch(e){if(e.message!=='404')throw e;const L=await find();if(!L.length){await create();return{}}setGist({token:gist.token,id:L[0].id});g=await gh('/gists/'+gist.id)}
+  const f=g.files[FN];if(!f)return{};let t=f.content;if(f.truncated)t=await(await fetch(f.raw_url,{cache:'no-store'})).text();return open(t)}
+export async function syncNow(strict){if(!gist?.id)return;lastSync=Date.now();if(busy){again=true;return}busy=true;tm=0;sBad('同步中…');let err=null;
+  try{const r=await pull();if(r.state){S=merge(S,r.state);memo={};persist()}
+    if(r.plain){const old=gist.id;await create();await drop(old)}else await gh('/gists/'+gist.id,{method:'PATCH',body:JSON.stringify({files:{[FN]:{content:await seal(S)}}})});sBad('已同步 '+new Date().toTimeString().slice(0,5))}
+  catch(e){err=e;sBad(e.message==='KEY'?'雲端進度是用另一個權杖加密的，請到設定重新連接':e.message==='401'?'同步失敗：權杖失效，請到設定重新連接':'同步失敗，先存在這部裝置')}
+  busy=false;if(again){again=false;syncNow()}if(err&&strict)throw err}
 onSave(()=>{if(gist?.id){clearTimeout(tm);tm=setTimeout(syncNow,8000)}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(tm){clearTimeout(tm);syncNow()}}else if(gist?.id&&Date.now()-lastSync>6e4)syncNow().then(()=>onPull())});
 
