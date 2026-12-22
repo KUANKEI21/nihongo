@@ -4,7 +4,12 @@ from concurrent.futures import ThreadPoolExecutor
 H=os.path.dirname(os.path.abspath(__file__));D=H+'/../site/data/';W=os.environ.get('WK','/tmp/more');os.makedirs(W,exist_ok=True);os.makedirs(D+'more',exist_ok=True)
 RB=re.compile(r'\{([^{}|]+)\|([^{}|]+)\}');st=lambda s:RB.sub(r'\1',s)
 def ds(p):
-    r=subprocess.run(['hermes','--ignore-rules','-t','','-z',p],capture_output=True,text=True,timeout=600);return r.stdout
+    for _ in range(3):
+        try:
+            r=subprocess.run(['hermes','--ignore-rules','-t','','-z',p],capture_output=True,text=True,timeout=400)
+            if r.stdout.strip():return r.stdout
+        except subprocess.TimeoutExpired:pass
+    return ''
 def good(q):
     if not(isinstance(q,dict) and q.get('g') in(1,2,3,4) and isinstance(q.get('q'),str) and len(re.findall('（　）',q['q']))==1 and isinstance(q.get('o'),list) and len(q['o'])==4 and len(set(map(st,q['o'])))==4 and isinstance(q.get('e'),str) and len(q['e'])>8):return False
     for s in[q['q']]+q['o']:
