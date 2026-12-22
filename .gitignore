@@ -6,3 +6,4 @@ __pycache__/
 .claude/
 tools/GUIDE.md
 tools/test/
+tools/units.json
