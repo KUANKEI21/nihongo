@@ -81,7 +81,8 @@ export function stage(ds){const{start,exN3,exN2}=S.set,w=wd(ds);if(ds<start)retu
   return{ph:u.seg==='kana'?'kana':u.seg==='base'?'base':u.seg==='n3'?'n3':'n2',lv:u.lv||'N5',u:studyDay(ds)?u:null,near:u,w}}
 function nearUnit(ds){for(let i=1;i<8;i++){const u=unitFor(addD(ds,-i));if(u)return u}return nextUnit()}
 // 進度落後幾個單元
-export function behind(){const t=learnDay();let n=0;for(let d=S.set.start;d<t;d=addD(d,1))if(studyDay(d)&&teach(d))n++;let cap=UNITS.length;if(t<=S.set.exN3)cap=UNITS.filter(u=>PRE_N3.includes(u.seg)).length;return Math.min(n,cap)-UNITS.filter(u=>S.units[u.id]&&S.units[u.id]<t).length}
+export function behind(){const t=learnDay(),x3=S.set.exN3,pre=UNITS.filter(u=>PRE_N3.includes(u.seg)).length;let a=0,b=0;for(let d=S.set.start;d<t;d=addD(d,1))if(studyDay(d)&&teach(d))d<=x3?a++:b++;
+  return Math.min(a,pre)+Math.min(b,UNITS.length-pre)-UNITS.filter(u=>S.units[u.id]&&S.units[u.id]<t).length}
 // 照目前進度，某段課程預計哪天上完
 export function finishDate(segs){const l=Object.entries(plan()).filter(([d,u])=>segs.includes(u.seg));return l.length?l[l.length-1][0]:null}
 export const PH={kana:['假名集中','#d23f29','6 天學會兩套假名，之後所有教材都不再用羅馬拼音。'],base:['初級（N5・N4）','#1f3a66','54 課：每課有寓言、會話、4 個文法、聽力、閱讀、跟讀、作文和小測。'],n3:['N3 課程','#1e7a78','36 課，每 4 課一次複習課；多讀故事和題庫穿插進行。'],prep:['考前衝刺','#b8860b','完整模擬試卷計時，其餘時間只做錯題和弱項。'],n2:['N2 課程','#5b3f8c','45 課：抽象議題、商務敬語、書面語。'],solid:['鞏固期','#2f5591','文法二刷、長篇閱讀、分科限時練習。'],after:['N1 之路','#1b1612','保持每天複習，開始讀原文小說。'],exam:['考試日','#1b1612',''],pre:['即將開學','#6b625a','']};
