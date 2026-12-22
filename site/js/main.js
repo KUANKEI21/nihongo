@@ -16,5 +16,5 @@ setInterval(()=>{if(document.body.dataset.v==='today'&&document.visibilityState=
   if(/^#cfg=/.test(location.hash)){toast(H.applyCfg(location.hash)?'已套用你的時間設定':'設定連結不完整',4000);history.replaceState(null,'','#today')}
   $('#sync').textContent=C.syncText;if(C.isNew())C.save();navigator.storage?.persist?.().catch(()=>{});
   addEventListener('hashchange',route);await route();K.loadVocab().then(()=>{if(['today','dict','review'].includes(document.body.dataset.v)&&!K.running())route()}).catch(()=>toast('單字庫載入失敗，重新整理再試',5000));
-  if(C.gist?.id)C.syncNow().then(()=>{if(document.body.dataset.v==='today')route()});
+  C.setOnPull(()=>{if(document.body.dataset.v==='today')route()});if(C.gist?.id)C.syncNow().then(()=>{if(document.body.dataset.v==='today')route()});
   if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();

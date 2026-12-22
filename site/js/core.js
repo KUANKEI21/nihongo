@@ -16,7 +16,7 @@ export let S=fresh();
 let bad=false,onSaved=[];
 // 外來資料（設定連結、備份、雲端）一律驗證格式
 const isT=x=>/^\d{2}:\d{2}$/.test(x),isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x),days=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(n=>n>=0&&n<=6))]:null;
-export function cleanSet(x){const d=defSet(),o={...d};x=x&&typeof x==='object'?x:{};for(const k of['start','exN3','exN2'])if(isD(x[k]))o[k]=x[k];for(const k of['wake','sleep'])if(isT(x[k]))o[k]=x[k];for(const k of['focus','shift','cap','furi','rate'])if(Number.isFinite(+x[k]))o[k]=+x[k];if(Array.isArray(x.busy))o.busy=x.busy.filter(isT).slice(0,12);for(const k of['busyDays','study'])o[k]=days(x[k])||d[k];if(!o.study.length)o.study=[1];return o}
+export function cleanSet(x){const d=defSet(),o={...d};x=x&&typeof x==='object'?x:{};for(const k of['start','exN3','exN2'])if(isD(x[k]))o[k]=x[k];for(const k of['wake','sleep'])if(isT(x[k]))o[k]=x[k];for(const k of['focus','shift','cap','furi','rate'])if(Number.isFinite(+x[k]))o[k]=+x[k];o.at=Number.isFinite(+x.at)?+x.at:0;if(Array.isArray(x.busy))o.busy=x.busy.filter(isT).slice(0,12);for(const k of['busyDays','study'])o[k]=days(x[k])||d[k];if(!o.study.length)o.study=[1];return o}
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},str=(x,n=200)=>typeof x==='string'?x.slice(0,n):'',N=x=>Number.isFinite(+x)?+x:0;
 const mapO=(o,kr,f)=>{const r={};for(const[k,v]of Object.entries(obj(o)))if(kr.test(k)){const x=f(v);if(x!==undefined)r[k]=x}return r};
 const DK=/^\d{4}-\d{2}-\d{2}$/,LK2=/^n[2-5]-\d{2}$/,dt=v=>isD(v)?v:undefined,nv=v=>Number.isFinite(+v)?+v:undefined;
@@ -41,7 +41,7 @@ export function replaceState(n){S=norm(n);memo={};persist()}
 function fromOld(o){if(!o||!o.set||!('dst'in o.set))return o;const n=fresh(),s=o.set;n.set.start=s.start||n.set.start;n.set.wake=s.wake||'09:00';n.set.sleep=s.sleep||'01:00';n.set.focus=s.focus||60;n.set.shift=s.dst?60:0;n.set.busy=(s.sess||[]).filter(x=>x[1]).map(x=>x[0]);n.set.busyDays=s.days||[1,2,3,4,5];
   for(const[k,c]of Object.entries(o.cards||{}))if(/^[hk][0-9a-f]+$|^v:|^c/.test(k))n.cards[k]=c;n.custom=(o.custom||[]).map(c=>({id:c.id,w:c.j||c.k,r:c.j?c.k:'',m:c.m}));n.extra=Object.assign({},o.extra);for(const[d,m]of Object.entries(o.chk||{}))n.extra[d]=(n.extra[d]||0)+Object.values(m).reduce((a,b)=>a+b,0);n.upd=o.upd||1;return n}
 export function merge(a,bRaw){const b=norm(fromOld(JSON.parse(JSON.stringify(bRaw||{}))));if((a.resetAt||0)>(b.resetAt||0))return a;if((b.resetAt||0)>(a.resetAt||0))return b;
-  const r=b;r.set=(a.upd||0)>=(b.upd||0)?a.set:b.set;
+  const r=b;r.set=(a.set.at||0)>=(b.set.at||0)?a.set:b.set;
   const pick=(k,better)=>{for(const[i,x]of Object.entries(a[k]||{})){const y=r[k][i];if(y===undefined||better(x,y))r[k][i]=x}};
   pick('cards',(x,y)=>(x.n||0)>(y.n||0)||(x.n||0)===(y.n||0)&&x.d>y.d);pick('qs',(x,y)=>(x.n||0)>(y.n||0));pick('units',(x,y)=>x<y);
   for(const[i,x]of Object.entries(a.les||{})){const y=r.les[i]||{};r.les[i]={...y,...x,st:[...new Set([...(y.st||[]),...(x.st||[])])],best:Math.max(x.best||0,y.best||0),d:[x.d,y.d].filter(Boolean).sort()[0]};if(!r.les[i].d)delete r.les[i].d}
@@ -59,12 +59,13 @@ const gh=(p,o={})=>fetch('https://api.github.com'+p,{cache:'no-store',...o,heade
 const FN='nihongo-progress.json';let tm=0,busy=false,again=false;
 export async function connectGist(token){gist={token};const L=await gh('/gists?per_page=100');let g=L.find(x=>x.files&&x.files[FN]);if(!g)g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'日語自學進度（私人）',public:false,files:{[FN]:{content:'{}'}}})});setGist({token,id:g.id});await syncNow()}
 async function pull(){const g=await gh('/gists/'+gist.id),f=g.files[FN];if(!f)return null;let t=f.content;if(f.truncated)t=await(await fetch(f.raw_url,{cache:'no-store'})).text();try{return JSON.parse(t)}catch(e){return null}}
-export async function syncNow(){if(!gist?.id)return;if(busy){again=true;return}busy=true;tm=0;sBad('同步中…');
+let lastSync=0,onPull=()=>{};export const setOnPull=f=>{onPull=f};
+export async function syncNow(){if(!gist?.id)return;lastSync=Date.now();if(busy){again=true;return}busy=true;tm=0;sBad('同步中…');
   try{const r=await pull();if(r&&r.set){S=merge(S,r);memo={};persist()}await gh('/gists/'+gist.id,{method:'PATCH',body:JSON.stringify({files:{[FN]:{content:JSON.stringify(S)}}})});sBad('已同步 '+new Date().toTimeString().slice(0,5))}
   catch(e){sBad(e.message==='401'?'同步失敗：權杖失效，請到設定重新連接':'同步失敗，先存在這部裝置')}
   busy=false;if(again){again=false;syncNow()}}
 onSave(()=>{if(gist?.id){clearTimeout(tm);tm=setTimeout(syncNow,8000)}});
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(tm){clearTimeout(tm);syncNow()}}});
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(tm){clearTimeout(tm);syncNow()}}else if(gist?.id&&Date.now()-lastSync>6e4)syncNow().then(()=>onPull())});
 
 /* ---------- 課程單元 ---------- */
 export let UNITS=[];const UI={};
