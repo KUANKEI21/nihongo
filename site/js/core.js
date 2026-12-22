@@ -123,8 +123,10 @@ export function periods(ds){const s=stage(ds),w=s.w,m=modeOf(ds);if(s.ph==='pre'
   return[srs,P('p2',`${lv} 文法二刷`,'一次比較一組相似文型，每個造一句。',45,'input','#grammar/'+lv),P('p3',`分科練習：${sn}`,'題庫 20 題，限時。',45,'practice',`#drill/${lv}/${sel}`),story,P('p4','聽寫＋影子跟讀','原速聽寫 10 句，再跟讀。',45,'listen','#tool/dict'),P('p5','作文 400 字','題目從最近的課文挑一個，限時 40 分鐘。',45,'write','#write'),im('日劇或新聞 45 分鐘','無字幕，聽完寫三句摘要。')]}
 export const unitHref=u=>!u?'#course':u.k==='kana'?'#kanaday/'+u.n:u.k==='rev'?'#test/'+u.id:'#lesson/'+u.id;
 
+// 美國夏令時：3 月第二個週日到 11 月第一個週日；shift=-1 表示冬令時自動延後 1 小時
+export const shiftOf=ds=>{const v=+S.set.shift||0;if(v!==-1)return v;const y=+ds.slice(0,4),a=addD(nthSun(y,2),7),b=nthSun(y,10);return ds>=a&&ds<b?0:60};
 export function frame(ds){const k='fr'+ds;if(memo[k])return memo[k];const st=S.set,w0=toM(st.wake);let w1=toM(st.sleep);if(w1<=w0)w1+=1440;const busy=[];
-  if(st.busyDays.includes(wd(ds)))st.busy.forEach((t,i)=>{let m=(toM(t)+(+st.shift||0))%1440;if(m<w0)m+=1440;if(m<w1)busy.push({s:m,e:Math.min(w1,m+(+st.focus||60)),i})});busy.sort((a,b)=>a.s-b.s);
+  if(st.busyDays.includes(wd(ds)))st.busy.forEach((t,i)=>{let m=(toM(t)+shiftOf(ds))%1440;if(m<w0)m+=1440;if(m<w1)busy.push({s:m,e:Math.min(w1,m+(+st.focus||60)),i})});busy.sort((a,b)=>a.s-b.s);
   const ps=periods(ds),placed=[],miss=[];let cur=w0;
   for(const p of ps){if(!p.min)continue;let ok=false,g=0;while(cur+p.min<=w1&&g++<60){const nb=busy.find(b=>b.e>cur);if(nb&&cur>=nb.s-10){cur=nb.e+10;continue}if(!nb||cur+p.min<=nb.s-10){placed.push({...p,s:cur,e:cur+p.min});cur+=p.min+10;ok=true;break}cur=nb.e+10}if(!ok)miss.push(p)}
   // 排不進的再從頭找空檔
