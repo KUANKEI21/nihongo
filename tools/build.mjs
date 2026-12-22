@@ -11,6 +11,7 @@ for(const s of SYL){const d=J(D+'lessons/'+s.id+'.json'),f=J(D+'fables/'+s.id+'.
   lessons.push({id:s.id,lv:s.lv,no:s.no,t:s.t,zh:s.zh,g:d.grammar.map(g=>[g.id,g.p,g.zh]),f:f.title,v:[...new Set(vids)]});
   const P=pool[s.lv];
   d.grammar.forEach((g,a)=>{g.q.forEach((q,b)=>P.push({id:`${s.id}#g${a}q${b}`,s:'g',t:'文法',l:s.id,q:q.q,o:q.o,e:q.e}));P.push({id:`${s.id}#g${a}ord`,s:'g',t:'排序',l:s.id,ord:g.ord.parts,pre:g.ord.pre||'',post:g.ord.post||'',zh:g.ord.zh,e:g.p+'：'+g.zh})});
+  const mf=D+'more/'+s.id+'.json';if(fs.existsSync(mf)){const c={};J(mf).forEach(q=>{const k=q.g-1;c[k]=(c[k]||0)+1;P.push({id:`${s.id}#g${k}m${c[k]}`,s:'g',t:'文法',l:s.id,q:q.q,o:q.o,e:q.e})})}
   d.listen.forEach((q,a)=>P.push({id:`${s.id}#l${a}`,s:'l',t:q.t,l:s.id,q:q.q,o:q.o,e:q.e,sc:q.sc,sx:d.dialogue.speakers}));
   d.read.qs.forEach((q,a)=>P.push({id:`${s.id}#r${a}`,s:'r',t:'讀解',l:s.id,q:q.q,o:q.o,e:q.e,ctx:d.read.title+'\n'+d.read.text}))}
 // 舊題庫 119 題
