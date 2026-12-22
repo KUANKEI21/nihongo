@@ -17,9 +17,19 @@ let bad=false,onSaved=[];
 // 外來資料（設定連結、備份、雲端）一律驗證格式
 const isT=x=>/^\d{2}:\d{2}$/.test(x),isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x),days=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(n=>n>=0&&n<=6))]:null;
 export function cleanSet(x){const d=defSet(),o={...d};x=x&&typeof x==='object'?x:{};for(const k of['start','exN3','exN2'])if(isD(x[k]))o[k]=x[k];for(const k of['wake','sleep'])if(isT(x[k]))o[k]=x[k];for(const k of['focus','shift','cap','furi','rate'])if(Number.isFinite(+x[k]))o[k]=+x[k];if(Array.isArray(x.busy))o.busy=x.busy.filter(isT).slice(0,12);for(const k of['busyDays','study'])o[k]=days(x[k])||d[k];if(!o.study.length)o.study=[1];return o}
-export const norm=r=>{const s=Object.assign(fresh(),r&&typeof r==='object'?r:{});s.set=cleanSet(s.set);const num=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>isD(k)&&Number.isFinite(+v)).map(([k,v])=>[k,+v]));for(const k of['extra','act','tests'])s[k]=num(s[k]);
-  s.papers=(Array.isArray(s.papers)?s.papers:[]).filter(p=>p&&/^n[2-5]-\d$/.test(p.id)&&isD(p.d)).map(p=>({...p,lv:p.id.slice(0,2).toUpperCase(),k:+p.k||0,r:+p.r||0,l:+p.l||0,avg:+p.avg||0,min:+p.min||0}));s.custom=(Array.isArray(s.custom)?s.custom:[]).filter(c=>c&&/^c\w+$/.test(c.id));
-  s.cards=Object.fromEntries(Object.entries(s.cards||{}).filter(([,c])=>c&&isD(c.d)));for(const l of Object.values(s.les||{})){l.st=Array.isArray(l.st)?l.st.map(Number).filter(n=>n>=0&&n<13):[];l.best=+l.best||0}return s};
+const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},str=(x,n=200)=>typeof x==='string'?x.slice(0,n):'',N=x=>Number.isFinite(+x)?+x:0;
+const mapO=(o,kr,f)=>{const r={};for(const[k,v]of Object.entries(obj(o)))if(kr.test(k)){const x=f(v);if(x!==undefined)r[k]=x}return r};
+const DK=/^\d{4}-\d{2}-\d{2}$/,LK2=/^n[2-5]-\d{2}$/,dt=v=>isD(v)?v:undefined,nv=v=>Number.isFinite(+v)?+v:undefined;
+export const norm=r=>{r=obj(r);const s=fresh();s.set=cleanSet(r.set);s.upd=N(r.upd);if(r.resetAt)s.resetAt=N(r.resetAt);
+  s.cards=mapO(r.cards,/^[^<>"'&]{1,80}$/,c=>c&&isD(c.d)?{s:N(c.s),n:N(c.n),d:c.d,f:isD(c.f)?c.f:c.d}:undefined);
+  s.qs=mapO(r.qs,/^[^<>"'&]{1,80}$/,x=>x&&typeof x==='object'?{n:N(x.n),ok:N(x.ok),w:N(x.w),c:N(x.c),d:isD(x.d)?x.d:''}:undefined);
+  s.units=mapO(r.units,/^[\w-]{1,20}$/,dt);s.reads=mapO(r.reads,/^[\w-]{1,40}$/,dt);for(const k of['extra','act','tests'])s[k]=mapO(r[k],DK,nv);
+  s.mode=mapO(r.mode,DK,v=>['full','busy','min'].includes(v)?v:undefined);s.off=mapO(r.off,DK,v=>v?1:undefined);s.chk=mapO(r.chk,DK,m=>mapO(m,/^\w{1,6}$/,nv));
+  s.les=mapO(r.les,LK2,l=>{l=obj(l);const o={st:Array.isArray(l.st)?[...new Set(l.st.map(N).filter(n=>n>=0&&n<13))]:[]};if(l.best)o.best=N(l.best);if(isD(l.d))o.d=l.d;return o});
+  s.essays=mapO(r.essays,LK2,e=>{e=obj(e);return{t:str(e.t,4000),at:N(e.at),c:Array.isArray(e.c)?e.c.map(N):[]}});
+  s.custom=(Array.isArray(r.custom)?r.custom:[]).filter(c=>c&&/^c\w+$/.test(c.id)).map(c=>({id:c.id,w:str(c.w,60),r:str(c.r,60),m:str(c.m)}));s.del=(Array.isArray(r.del)?r.del:[]).filter(x=>/^\w{1,30}$/.test(x)).slice(-2000);
+  s.papers=(Array.isArray(r.papers)?r.papers:[]).filter(p=>p&&/^n[2-5]-\d$/.test(p.id)&&isD(p.d)).map(p=>({id:p.id,lv:p.id.slice(0,2).toUpperCase(),d:p.d,at:N(p.at),k:N(p.k),r:N(p.r),l:N(p.l),avg:N(p.avg),min:N(p.min),full:p.full?1:0,safe:!!p.safe,...(p.a?{a:mapO(p.a,/^[vgrl]\d{1,3}$/,nv)}:{})}));
+  if(Array.isArray(r.conj))s.conj=r.conj.filter(x=>/^[\u3040-\u9fff：]{1,10}$/.test(x));return s};
 try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r)S=norm(r)}catch(e){}
 export const isNew=()=>!S.upd;
 let memo={};export const clearMemo=()=>{memo={}};
