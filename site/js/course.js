@@ -1,7 +1,7 @@
 // 課程列表、上課流程、假名日、測驗
 import{$,$$,esc,jp,jpp,ruby,plain,kanaOf,sents,shuffle,load,toast,addD}from'./util.js';
 import*as C from'./core.js';import{L}from'./core.js';import*as K from'./cards.js';import{KANA,pitch,readOK}from'./kana.js';
-import{play,stop,voices,SPD,U,speak}from'./audio.js';import{quizItem,runQuiz,furi,scriptHTML,scUnits}from'./quiz.js';import{strokePlayer,writePad}from'./write.js';import{recorder}from'./speech.js';import{kanaMemo}from'./memory.js';import{DAYS,HOOK}from'./kanastory.js';import{kana2rom}from'./kana.js';import{places,banner,ink}from'./road.js';
+import{play,stop,voices,SPD,U,speak}from'./audio.js';import{quizItem,runQuiz,furi,scriptHTML,scUnits}from'./quiz.js';import{strokePlayer,writePad}from'./write.js';import{recorder}from'./speech.js';import{kanaMemo}from'./memory.js';import{DAYS,HOOK}from'./kanastory.js';import{kana2rom}from'./kana.js';import{places,banner,ink,testBan}from'./road.js';
 const S=()=>C.S;const les=id=>S().les[id]||(S().les[id]={st:[]});
 export const STEPS=['開場','寓言','會話','生詞','文法 1','文法 2','文法 3','文法 4','聽力','閱讀','跟讀','作文','小測'];
 export const list=el=>places(el);
@@ -98,7 +98,7 @@ export function essay(B,id,hw,lv){const o=S().essays[id]||{};B.innerHTML=`<h2>${
 /* ---------- 複習測驗・週測 ---------- */
 export async function test(el,id){const u=C.unit(id);let ls,title;if(u){ls=u.ls;title=C.unitName(u)}else{const t=C.learnDay(),w=addD(t,-6);ls=C.IX.lessons.filter(l=>S().units[l.id]>=w).map(l=>l.id);title='週測';if(!ls.length)ls=C.IX.lessons.filter(l=>C.done(l.id)).slice(-4).map(l=>l.id)}
   if(!ls.length){el.innerHTML=`<div class="wrap"><h1>${title}</h1><div class="empty">還沒有上過的課。先完成幾課再來。</div><a class="btn pri" href="#course">去上課</a></div>`;return}
-  el.innerHTML=`<div class="wrap nar"><a class="back" href="#today">← 今天</a><h1>${esc(title)}</h1><p class="mute">範圍：${ls.map(l=>C.lname(l)).join('、')}。30 題混合文法、排序、聽力、單字讀音，${u?'80% 過關。':'看看哪裡沒記牢。'}</p><div id="tq"><button class="pri" id="tg">開始</button>${u&&!C.done(id)?'<button id="sk">跳過這次複習課</button>':''}</div></div>`;
+  el.innerHTML=`${testBan(ls,title,u?'驛站':'週末回頭看')}<div class="wrap nar"><p class="mute">範圍：${ls.map(l=>C.lname(l)).join('、')}。30 題混合文法、排序、聽力、單字讀音，${u?'80% 過關。':'看看哪裡沒記牢。'}</p><div id="tq"><button class="pri" id="tg">開始</button>${u&&!C.done(id)?'<button id="sk">跳過這次複習課</button>':''}</div></div>`;
   $('#sk')&&($('#sk').onclick=()=>{C.finishUnit(id);location.hash='#today'});
   $('#tg').onclick=async()=>{const P=(await Promise.all([...new Set(ls.map(l=>L[l].lv))].map(l=>load('pool-'+l.toLowerCase())))).flat().filter(q=>ls.includes(q.l));const g=shuffle(P.filter(q=>q.s==='g')).slice(0,17),l=shuffle(P.filter(q=>q.s==='l')).slice(0,4);
     const W=shuffle([...new Set(ls.flatMap(x=>L[x].v))].map(K.word).filter(w=>w&&w.r&&/[\u4e00-\u9fff]/.test(w.w))).slice(0,9).map(w=>({q:`「${w.w}」怎麼讀？（${w.m}）`,o:[w.r,...fake(w.r)],e:`${w.w}＝${w.r}：${w.m}`}));

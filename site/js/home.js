@@ -1,6 +1,6 @@
 // 今天、進度、設定
 import{$,$$,esc,dlabel,hm,hrs,WD,addD,diffD,wd,pd,toast,confirmBox,fmt,toM}from'./util.js';
-import*as C from'./core.js';import{dueList,newPool,ALL,WORDS,GRAMS,loadVocab}from'./cards.js';import{KANA}from'./kana.js';import{hasTTS}from'./audio.js';import{art,stopOf,roadBar}from'./road.js';
+import*as C from'./core.js';import{dueList,newPool,ALL,WORDS,GRAMS,loadVocab}from'./cards.js';import{KANA}from'./kana.js';import{hasTTS}from'./audio.js';import{art,stopOf,roadBar}from'./road.js';import{journey,centre}from'./map.js';
 const S=()=>C.S;
 const TAG={srs:['複習','#d23f29'],input:['新課','#1f3a66'],practice:['練習','#2f5591'],write:['寫・說','#6a4a2a'],listen:['聽','#1e7a78'],read:['讀','#5b3f8c'],immerse:['浸泡','#9a6b00'],exam:['考試','#1b1612']};
 export function today(el){let{ds,rel}=C.ctx();const pre=ds<S().set.start;if(pre){ds=S().set.start;rel=-1}
@@ -43,12 +43,13 @@ export function stats(el){const t=C.today(),A=ALL(),set=S().set;let w7=0,act=0;f
   let s=t;while(wd(s)!==1)s=addD(s,-1);s=addD(s,-25*7);let heat='';for(let i=0;i<182;i++){const d=addD(s,i),m=C.dayMin(d);heat+=d>t?'<i class="f"></i>':`<i class="l${m>=240?4:m>=150?3:m>=60?2:m>0?1:0}" title="${d}：${hrs(m)} 小時"></i>`}
   const bk=[['未學',A.filter(c=>!S().cards[c.id]).length,'var(--card2)'],['學習中',0,'#f3b8ad'],['熟悉',0,'#e8826f'],['精通',0,'#d23f29'],['牢記',0,'#8f2414']];A.forEach(c=>{const x=S().cards[c.id];if(x)bk[x.s<=3?1:x.s<=5?2:x.s<=7?3:4][1]++});const sm=A.length||1;
   const q=Object.entries(S().qs),sec={g:[0,0],r:[0,0],l:[0,0]};q.forEach(([id,x])=>{const k=(id.match(/#([grl])/)||[])[1];if(k){sec[k][0]+=x.ok;sec[k][1]+=x.n}});
-  el.innerHTML=`<div class="wrap"><h1>進度</h1><div class="tiles w"><div class="tile"><b>${hrs(C.totalMin())}</b><span>累積小時（照課表到 N3 約 ${Math.round(C.projected(set.exN3)/60)}、到 N2 約 ${Math.round(C.projected(set.exN2)/60)}）</span></div><div class="tile"><b>${hrs(w7)}</b><span>最近 7 天小時</span></div><div class="tile"><b>${Math.round(act)}<small>分</small></b><span>最近 7 天實際在網站操作</span></div><div class="tile"><b>${q.length}</b><span>做過的題目</span></div></div>
+  const nu=C.nextUnit(),J=journey(M),n=C.UNITS.filter(u=>C.done(u.id)).length,left=C.UNITS.length-n;
+  el.innerHTML=`<div class="wrap rh"><h1>${nu?`你走到${stopOf(nu).n}`:'全程走完了'}</h1><p>${n?`踩過 ${n} 塊石板，前面還有 ${left} 塊。`:`前面有 ${left} 塊石板，一塊一課。`}${nu?`下一塊：<a href="${C.unitHref(nu)}">${esc(C.unitName(nu))}</a>`:''}</p></div><div class="mapv">${J.svg}</div>
+  <div class="wrap"><div class="tiles w"><div class="tile"><b>${hrs(C.totalMin())}</b><span>累積小時（照課表到 N3 約 ${Math.round(C.projected(set.exN3)/60)}、到 N2 約 ${Math.round(C.projected(set.exN2)/60)}）</span></div><div class="tile"><b>${hrs(w7)}</b><span>最近 7 天小時</span></div><div class="tile"><b>${Math.round(act)}<small>分</small></b><span>最近 7 天實際在網站操作</span></div><div class="tile"><b>${q.length}</b><span>做過的題目</span></div></div>
   <div class="note">${f3&&f3!=='—'?`照現在的速度，N3 課程 <b>${dlabel(f3)}</b> 上完（衝刺從 ${dlabel(C.prep3())} 開始）${f3>C.prep3()?'，<b class="noc">來不及</b>：需要週末補課':'，時間足夠'}。`:'N3 課程已上完。'}${f2&&f2!=='—'?` 全部 135 課 <b>${dlabel(f2)}</b> 上完。`:''}</div>
   <h2>里程碑</h2>${M.map((m,i)=>{const st=m.x?(m.d<t?'已考':'考試'):m.ok?'達成':m.d<t?'落後':i===ci?'進行中':'未開始';return`<div class="ms${i===ci?' cur':''}"><div class="md"><b>M${i+1}</b>${dlabel(m.d)}</div><div><b>${m.n}</b> <span class="chip st-${st}">${st}</span>${m.c.map(x=>`<div class="cr"><span>${x.t}</span><span class="pbar"><i class="${x.v>=x.g?'g':''}" style="width:${Math.min(100,x.v/x.g*100)}%"></i></span><em>${x.v}% / ${x.g}%</em></div>`).join('')}</div></div>`}).join('')}
   <h2>各科正確率</h2><div class="tiles w">${[['g','文法'],['r','讀解'],['l','聽解']].map(([k,n])=>`<div class="tile"><b>${sec[k][1]?Math.round(sec[k][0]/sec[k][1]*100)+'%':'—'}</b><span>${n}（${sec[k][1]} 次）</span></div>`).join('')}</div>
-  <h2>學習日曆</h2><div class="heat">${heat}</div><h2>記憶卡</h2><div class="stack">${bk.map(b=>`<i style="width:${b[1]/sm*100}%;background:${b[2]}"></i>`).join('')}</div><div class="keys">${bk.map(b=>`<span style="--c:${b[2]}">${b[0]} ${b[1]}</span>`).join('')}</div>
-  <h2>全程路線</h2><div class="phs">${['kana','base','n3','prep','n2','solid','after'].map(k=>`<div class="ph" style="--c:${C.PH[k][1]}"><b>${C.PH[k][0]}</b><p>${C.PH[k][2]}</p></div>`).join('')}</div></div>`}
+  <h2>學習日曆</h2><div class="heat">${heat}</div><h2>記憶卡</h2><div class="stack">${bk.map(b=>`<i style="width:${b[1]/sm*100}%;background:${b[2]}"></i>`).join('')}</div><div class="keys">${bk.map(b=>`<span style="--c:${b[2]}">${b[0]} ${b[1]}</span>`).join('')}</div></div>`;centre(J.x)}
 
 /* ---------- 設定 ---------- */
 export function setup(el){const s=S().set,mb=Math.round(JSON.stringify(S()).length/1024);

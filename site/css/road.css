@@ -43,3 +43,6 @@ body>header{background:var(--night)}header [aria-current=page]{background:none!i
 /* 貸本屋 */
 .books a{grid-template-columns:66px minmax(0,1fr)!important;gap:16px}.books .bk{width:66px;height:auto;box-shadow:0 3px 8px #0004;border-radius:2px}.ban.bkb{height:clamp(230px,27vw,340px)}.bkb::after{height:100%;background:linear-gradient(90deg,#0d1529e0,#0d152999 45%,#0d152900 72%)}.bkb h1{max-width:min(15em,60vw);line-height:1.5}.bkb rt{color:#ffffffd0}
 @media(max-width:759px){.bkb::after{background:linear-gradient(#0d152900 30%,#0d1529e6)}.bkb h1{max-width:none}}
+/* 全程地圖 */
+.mapv{height:min(56.25vw,820px);overflow:hidden;background:#c7d0a6}.mapv a:hover circle:last-child,.mapv a:focus-visible circle:last-child{stroke:#c93a24;stroke-width:4}.mapv+.wrap{padding-top:26px}
+@media(max-width:759px){.mapv{height:560px;overflow-x:auto;scrollbar-width:none}.mapv .art{width:996px;max-width:none}}
