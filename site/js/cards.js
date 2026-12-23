@@ -2,7 +2,7 @@
 import{$,esc,ruby,plain,kanaOf,jp,shuffle,addD,hasKanji,load,toast}from'./util.js';
 import{S,save,today,learnDay,L,IX,done,tickHref,loadIndex}from'./core.js';
 import{KANA,accepts,readOK,pitch,hira}from'./kana.js';
-import{play,wordU,U,speak}from'./audio.js';import{kanaMemo,soundHint,memoBox,ready,wordHook}from'./memory.js';
+import{play,wordU,U,speak}from'./audio.js';import{lostArt}from'./road.js';import{kanaMemo,soundHint,memoBox,ready,wordHook}from'./memory.js';
 export let WORDS=[];const WM={};export let vocabReady=false;
 export async function loadVocab(){const v=await load('vocab');const order={N5:0,N4:1,N3:2,N2:3};
   WORDS=v.map(([lv,w,r,pos,m,ex,exm,org,pt])=>({id:'v:'+w+':'+r,kind:'word',lv,w,r,pos,m,ex,exm,org,pt}));
@@ -34,7 +34,7 @@ export const lvlOf=id=>{const c=CARD(id);return!c?0:c.s>=4?2:1};
 let Q=[],qi=0,ses=null,box=null,step='',pool={};
 export function grade(id,ok){const o=S.cards[id]||{s:0,n:0,f:today()};const early=o.d>today()&&o.n;const s=early&&ok?o.s:ok?Math.min(o.s+1,8):o.s>=4?Math.max(1,o.s-3):0;const lp=(o.l||0)+(ok?0:o.n?1:0);S.cards[id]={s,n:(o.n||0)+1,...(lp?{l:lp}:{}),d:ok?(early?o.d:addD(today(),IV[s])):today(),f:o.f||today()};save()}
 function wordMode(c){const n=S.cards[c.id]?.n||0,m=n%3;if(m===1)return'listen';if(m===2&&c.ex&&c.ex.includes(c.w))return'cloze';return hasKanji(c.w)?'read':'mean'}
-export async function start(el,opt={}){await ready().catch(()=>{});box=el;ses={ok:0,no:0,t:Date.now(),wrong:[]};qi=0;
+export async function start(el,opt={}){await ready().catch(()=>{});box=el;ses={ok:0,no:0,t:Date.now(),wrong:[],seen:[]};qi=0;
   if(opt.cards)Q=shuffle(opt.cards).map(c=>({c,free:opt.free}));else{const f=opt.filter||(()=>true),due=dueList().filter(f).sort((a,b)=>CARD(a.id).d<CARD(b.id).d?-1:CARD(a.id).d>CARD(b.id).d?1:Math.random()-.5),np=newPool(),nw=[...np.k,...np.w].filter(f).slice(0,opt.kana?70:40);
     Q=due.map(c=>({c}));for(let i=0;i<nw.length;i+=5){const ch=nw.slice(i,i+5);ch.forEach(c=>opt.seen?.(c)||Q.push({c,intro:1}));shuffle(ch).forEach(c=>Q.push({c}))}}
   Q.done=opt.onDone;render()}
@@ -62,7 +62,7 @@ async function renderGram(c,h){const lv=c.lv.toLowerCase();if(!pool[lv]){box.inn
   const n=S.cards[c.id]?.n||0,b=c.g.replace(/-(\d)$/,(_,d)=>'#g'+(d-1)),q=pool[lv][b+['q0','q1','ord'][n%3]]||pool[lv][b+'q0'];const it=Q[qi];it.q=q;
   const{quizItem}=await import('./quiz.js');box.innerHTML=h+`<div class="face l"><span class="chip">文法</span><div id="gq"></div></div><div class="btns" id="gb"></div>`;
   quizItem($('#gq'),q,ok=>{after(ok,c);$('#gb').innerHTML=`<a class="btn" href="#lesson/${c.l}/${4+(+c.g.slice(-1)-1)}">看講解</a><button id="rvnext" class="pri">下一張</button>`;$('#rvnext').focus({preventScroll:true})})}
-function after(ok,c){const it=Q[qi];if(!it.free)grade(c.id,ok);ok?ses.ok++:(ses.no++,ses.wrong.push(c));if(!ok)Q.splice(Math.min(Q.length,qi+4),0,{c,free:it.free});step='shown'}
+function after(ok,c){const it=Q[qi];if(!it.free)grade(c.id,ok);if(!ses.seen.includes(c))ses.seen.push(c);ok?ses.ok++:(ses.no++,ses.wrong.push(c));if(!ok)Q.splice(Math.min(Q.length,qi+4),0,{c,free:it.free});step='shown'}
 function show(ok,msg){const c=Q[qi].c;after(ok,c);const f=$('.face',box);f.classList.add(ok?'good':'bad');
   if(c.kind==='kana'){$('#vd').textContent=msg;if(!ok)f.insertAdjacentHTML('beforeend',kanaMemo(c.g));$('#vd').className='vd '+(ok?'ok':'no');$('#ans').disabled=true;play([{v:2,s:.9,t:c.g}])}
   else{f.innerHTML=`<div class="vd ${ok?'ok':'no'}">${esc(msg)}</div>${face(c,1)}${ok?'':wordHook(c.id)||soundHint(c.w)}${memoBox(c)}${spk(c)}`;sayW(c)}
@@ -71,7 +71,8 @@ function check(give){const c=Q[qi].c,a=$('#ans'),v=(a?.value||'').trim();if(!giv
   if(c.kind==='kana'){const ok=accepts(c.r).has(v.toLowerCase());return show(ok,ok?'答對：'+c.r:`是 ${c.r}（你打了 ${v}）`)}
   const ok=!give&&(v===c.w||readOK(c.r||c.w,v));show(ok,ok?'答對':give?'記一下，等等再考一次':`你打了「${v}」，稍後再考一次`)}
 function finish(){const el=box,w=[...new Set(ses.wrong)];const d=Q.done;Q=[];if(!d||d.tick!==false)tickHref('#review');save();
-  el.innerHTML=`<div class="face"><div class="big">${ses.ok+ses.no?Math.round(ses.ok/(ses.ok+ses.no)*100)+'%':'完成'}</div><div>答對 ${ses.ok}・答錯 ${ses.no}</div>${w.length?`<div class="sm mute">這輪答錯的：</div><div class="wl">${w.slice(0,20).map(c=>`<span class="jp" lang="ja">${esc(c.w||c.g||c.p)}</span>`).join('')}</div>`:''}</div><div class="btns"><a class="btn pri" href="#today">回到今天</a><button id="rvagain">再來一輪</button></div>`;box=null;$('#rvagain').onclick=()=>{location.hash='#review';dispatchEvent(new Event('hashchange'))};typeof d==='function'&&d(ses)}
+  const lb=c=>({t:c.kind==='gram'?c.p.replace(/[〜～]/g,'').split(/[／・（]/)[0]:c.w||c.g,done:!w.includes(c)}),back=ses.seen.filter(c=>!w.includes(c)).length;
+  el.innerHTML=`${ses.seen.length?`<div class="got1"><div class="view">${lostArt(ses.seen.map(lb),{strip:1})}</div><p>領回 <b>${back}</b> 件${w.length?`，還有 <b>${w.length}</b> 件留在架上，之後再來認`:'，架上清空了'}</p></div>`:''}<div class="face"><div class="big">${ses.ok+ses.no?Math.round(ses.ok/(ses.ok+ses.no)*100)+'%':'完成'}</div><div>答對 ${ses.ok}・答錯 ${ses.no}</div>${w.length?`<div class="sm mute">這輪答錯的：</div><div class="wl">${w.slice(0,20).map(c=>`<span class="jp" lang="ja">${esc(c.w||c.g||c.p)}</span>`).join('')}</div>`:''}</div><div class="btns"><a class="btn pri" href="#today">回到今天</a><button id="rvagain">再來一輪</button></div>`;box=null;$('#rvagain').onclick=()=>{location.hash='#review';dispatchEvent(new Event('hashchange'))};typeof d==='function'&&d(ses)}
 export function quit(){Q=[];box=null}
 export const running=()=>!!box&&Q.length>0;
 document.addEventListener('click',e=>{if(!box||!box.contains(e.target))return;const b=e.target.closest('button');if(!b)return;

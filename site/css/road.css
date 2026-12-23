@@ -2,7 +2,7 @@
 :root{--bg:light-dark(#fbfbf9,#121826);--ink:light-dark(#1b2233,#ecebe4);--mute:light-dark(#5c6477,#a5adbf);--card:light-dark(#f0f1f0,#1c2436);--card2:light-dark(#e3e6e8,#283249);--line:light-dark(#d9dde2,#323d56);--red:#c93a24;--red2:light-dark(#b02f1b,#ff8a74);--night:#17233c;--ser:"Shippori Mincho B1","Noto Serif TC","Songti TC",serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 h1,h2{font-family:var(--ser);font-weight:800;letter-spacing:.01em}
-body>header{background:var(--night)}header [aria-current=page]{background:none!important;color:#fff!important;box-shadow:inset 0 -3px #ffd27a;border-radius:0!important}.logo i{background:none;color:#ffd27a}.logo b{font-family:var(--ser)}#more>div a[aria-current=page]{color:var(--ink)!important}
+body>header{background:var(--night)}header [aria-current=page]{background:none!important;color:#fff!important;box-shadow:inset 0 -3px #ffd27a;border-radius:0!important}.logo i{background:none;color:#ffd27a}.logo b{font-family:var(--ser)}@media(max-width:900px){#more>div a[aria-current=page]{color:var(--ink)!important}}
 .art{display:block;width:100%;height:100%}.art text{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;font-weight:800;text-anchor:middle;dominant-baseline:central}.art a{cursor:pointer}.art a:hover .sg,.art a:focus-visible .sg{filter:brightness(1.12)}.art a:focus-visible{outline:4px solid #ffd27a}
 .ring{animation:rg 2.4s ease-in-out infinite}@keyframes rg{50%{opacity:.25}}
 /* 首頁 */
@@ -35,3 +35,8 @@ body>header{background:var(--night)}header [aria-current=page]{background:none!i
 #theme{width:44px;min-height:44px;padding:0;background:none;box-shadow:none;color:#ffd27a;flex:none}#theme:hover{background:#ffffff1f}#theme svg{width:22px;height:22px;fill:currentColor}
 :root[data-theme=dark] .art{filter:brightness(.84) saturate(.92)}:root[data-theme=dark] .menu .dn i{background:#e3c98d}:root[data-theme=dark] .menu i{color:#241418}:root[data-theme=dark] .kch{box-shadow:inset 0 0 0 1.5px #46557a}:root[data-theme=dark] .due,:root[data-theme=dark] .road{background:#0d1424}:root[data-theme=dark] body>header{background:#0d1424}
 @media(max-width:900px){#theme{width:38px}header nav a,header summary{padding-inline:7px!important}}
+/* 招領處、工房、關所 */
+.stage.mid{height:min(66vh,600px);min-height:480px}.menu.lit i{background:#ffe7ae;box-shadow:0 3px 0 #b98a4a}:root[data-theme=dark] .menu.lit i{background:#e3c98d}
+.got1{margin:0 0 6px}.got1 .view{height:clamp(200px,38vw,320px);border-radius:6px;overflow:hidden;background:#2f221c}.got1 p{text-align:center;font:800 21px/1.5 var(--ser);margin:16px 0 0}.got1 p b{font-size:32px;color:var(--red2)}
+@media(max-width:759px){.stage.mid{height:min(78vh,640px);min-height:540px}}
+.got1+.face{min-height:0;padding:18px;background:none}.got1+.face .big{font-size:44px}
