@@ -1,6 +1,6 @@
 // 今天、進度、設定
 import{$,$$,esc,dlabel,hm,hrs,WD,addD,diffD,wd,pd,toast,confirmBox,fmt,toM}from'./util.js';
-import*as C from'./core.js';import{dueList,newPool,ALL,WORDS,GRAMS,loadVocab}from'./cards.js';import{KANA}from'./kana.js';import{hasTTS}from'./audio.js';
+import*as C from'./core.js';import{dueList,newPool,ALL,WORDS,GRAMS,loadVocab}from'./cards.js';import{KANA}from'./kana.js';import{hasTTS}from'./audio.js';import{art,stopOf,roadBar}from'./road.js';
 const S=()=>C.S;
 const TAG={srs:['複習','#d23f29'],input:['新課','#1f3a66'],practice:['練習','#2f5591'],write:['寫・說','#6a4a2a'],listen:['聽','#1e7a78'],read:['讀','#5b3f8c'],immerse:['浸泡','#9a6b00'],exam:['考試','#1b1612']};
 export function today(el){let{ds,rel}=C.ctx();const pre=ds<S().set.start;if(pre){ds=S().set.start;rel=-1}
@@ -11,18 +11,19 @@ export function today(el){let{ds,rel}=C.ctx();const pre=ds<S().set.start;if(pre)
   let now;if(pre)now=`<small>課程 ${dlabel(ds)} 開始</small><b>下面是第一天的預覽</b>`;else if(inB)now=`<small>${hm(inB.s)}–${hm(inB.e)}</small><b>忙碌時段</b><p>專心做你的事，${hm(inB.e+10)} 再回來上課。</p>`;
   else if(focus)now=`<small>${cur===focus?'現在這一節':'下一節'}・${hm(focus.s)}–${hm(focus.e)}</small><b>${esc(focus.t)}</b><p>${esc(focus.d)}</p>${focus.href?`<a class="btn pri" href="${focus.href}">開始上課</a>`:`<button class="pri" data-ck="${focus.k}">完成了</button>`}`;
   else now=`<small>今天</small><b>${F.placed.length?'全部完成，辛苦了':'今天沒有課'}</b><p>${C.nextUnit()&&F.placed.length?`還有力氣的話，可以提早上：<a href="${C.unitHref(C.nextUnit())}">${esc(C.unitName(C.nextUnit()))}</a>`:'好好休息。'}</p>`;
-  const px=.8,top=F.w0;let tl='';for(let m=Math.ceil(F.w0/120)*120;m<=F.w1;m+=120)tl+=`<i class="hr" style="top:${(m-top)*px}px">${hm(m)}</i>`;
-  F.busy.forEach(x=>tl+=`<div class="blk busy" style="top:${(x.s-top)*px}px;height:${(x.e-x.s)*px-2}px"><b>忙碌</b><span>${hm(x.s)}</span></div>`);
-  F.placed.forEach(p=>tl+=`<a class="blk${d[p.k]?' dn':''}" ${p.href?`href="${p.href}"`:''} style="top:${(p.s-top)*px}px;height:${Math.max(18,(p.e-p.s)*px-2)}px;--c:${TAG[p.tag][1]}"><b>${esc(p.t)}</b><span>${hm(p.s)}</span></a>`);
-  if(!pre&&rel>=F.w0&&rel<=F.w1)tl+=`<div class="nowl" style="top:${(rel-top)*px}px"></div>`;
-  el.innerHTML=`<div class="hero"><div class="in"><div><div class="date">${dlabel(ds)}${u?'・'+esc(C.unitName(u)):''}</div><h1>${pre?'即將開學':C.PH[s.ph][0]}</h1><div class="cnt"><div><b>${Math.max(0,d2)}</b><span>天後考 N2</span></div>${d3>=0?`<div><b class="s">${d3}</b><span>天後考 N3</span></div>`:''}<div><b class="s">${Math.floor(tot/60)}</b><span>累積小時</span></div></div></div><div class="now${inB?' bz':''}">${now}</div></div></div>
-  <div class="wrap">${b>0?`<div class="note warn">比原定進度落後 ${b} 課。週六、週日會自動排補課，照做就追得回來；臨時有事可以在下面選「忙碌」或「請假」，課程會順延。</div>`:''}
-  <div class="tgrid"><section><div class="hd"><h2>今天的課</h2><span class="mute">${F.placed.filter(p=>d[p.k]).length}/${F.placed.length} 節・${hrs(dm)}／${hrs(pm)} 小時</span></div>
-  <div class="seg" role="group" aria-label="今天的強度">${[['full','正常'],['busy','忙碌'],['min','最低']].map(([k,n])=>`<button data-mode="${k}" aria-pressed="${mode===k&&!C.isOff(ds)}">${n}</button>`).join('')}<button data-off aria-pressed="${C.isOff(ds)}">請假</button></div>
-  ${F.placed.map(p=>`<div class="per${d[p.k]?' dn':''}${p===cur?' cur':''}" style="--c:${TAG[p.tag][1]}"><div class="tm"><b>${hm(p.s)}</b>${p.min} 分</div><a class="ti" ${p.href?`href="${p.href}"`:''}><b><i>${TAG[p.tag][0]}</i>${esc(p.t)}</b><span>${esc(p.d)}</span></a><button class="ck" data-ck="${p.k}" aria-pressed="${!!d[p.k]}" aria-label="完成 ${esc(p.t)}">✓</button></div>`).join('')}
-  ${s.ph==='exam'?F.ps.map(p=>`<div class="note">${esc(p.t)}：${esc(p.d)}</div>`).join(''):''}${F.miss.length?`<div class="note warn">今天空檔不夠，排不進：${F.miss.map(p=>esc(p.t)).join('、')}</div>`:''}
-  <div class="row sm mute">課表外多學了 <button data-ex="15">＋15 分</button><button data-ex="30">＋30 分</button><button data-ex="-15">－15 分</button>${S().extra[ds]?'已記 '+S().extra[ds]+' 分':''}</div></section>
-  <aside><div class="tiles"><a class="tile" href="#review"><b>${due}</b><span>到期複習卡</span></a><a class="tile" href="#review"><b>${np.k.length+np.w.length}</b><span>今天可學新卡</span></a><div class="tile"><b>${C.streak()}</b><span>連續天數</span></div><a class="tile" href="#course"><b>${C.UNITS.filter(x=>C.done(x.id)).length}<small>/${C.UNITS.length}</small></b><span>完成單元</span></a></div><h3>時間割</h3><div class="tl" style="height:${(F.w1-F.w0)*px}px">${tl}</div></aside></div></div>`;
+  const nu=C.nextUnit(),at=stopOf(u||nu),sc=art(u||nu),wide=matchMedia('(min-width:760px)').matches;
+  const N=pre?{k:`課程 ${dlabel(ds)} 開始`,t:'下面是第一天的預覽',d:''}:inB?{k:`${hm(inB.s)}–${hm(inB.e)}　忙碌時段`,t:'先做你的事',d:`${hm(inB.e+10)} 再回來，路不會跑掉。`}:focus?{k:`${cur===focus?'現在這一節':'下一節'}　${hm(focus.s)}–${hm(focus.e)}`,t:focus.t,d:focus.d,h:focus.href,c:focus.k}:{k:'今天',t:F.placed.length?'今天的路走完了':'今天沒有課',d:nu&&F.placed.length?'明天，下一塊招牌會等你。':'好好休息。',h:nu&&F.placed.length?C.unitHref(nu):'',l:'提早看看明天'};
+  const left=F.placed.filter(p=>!d[p.k]).length;
+  el.innerHTML=`<section class="stage"><div class="view">${sc(wide?'wide':'tall')}</div><div class="say"><p class="where">${at.n}<span>${at.se}・${dlabel(ds)}</span></p><p class="kk">${N.k}</p><h1>${esc(N.t)}</h1><p class="dd">${esc(N.d)}</p>${N.h?`<a class="btn pri big1" href="${N.h}">${N.l||'開始這一節'}</a>`:N.c?`<button class="pri big1" data-ck="${N.c}">完成了</button>`:''}</div></section>
+  ${roadBar(u||nu)}
+  <div class="wrap two">${b>0?`<div class="note warn all">比原定進度落後 ${b} 課。週六、週日會自動排補課，照做就追得回來；臨時有事可以選「忙碌」或「請假」，課程會順延。</div>`:''}
+  <section><div class="hd"><h2>今天要走的</h2><span class="mute">${left?`還有 ${left} 節`:'全部走完'}・${hrs(dm)}／${hrs(pm)} 小時</span></div>
+  <ol class="day">${F.placed.map(p=>`<li class="${d[p.k]?'dn':''}${p===focus?' cur':''}"><time>${hm(p.s)}</time><a ${p.href?`href="${p.href}"`:''}><b>${esc(p.t)}</b><span>${TAG[p.tag][0]}・${p.min} 分</span></a><button class="ck" data-ck="${p.k}" aria-pressed="${!!d[p.k]}" aria-label="完成 ${esc(p.t)}">✓</button></li>`).join('')}</ol>
+  ${s.ph==='exam'?F.ps.map(p=>`<div class="note">${esc(p.t)}：${esc(p.d)}</div>`).join(''):''}${F.miss.length?`<div class="note warn">今天空檔不夠，排不進：${F.miss.map(p=>esc(p.t)).join('、')}</div>`:''}</section>
+  <aside><h2>今天走多快</h2><div class="seg" role="group" aria-label="今天的強度">${[['full','正常'],['busy','忙碌'],['min','最低']].map(([k,n])=>`<button data-mode="${k}" aria-pressed="${mode===k&&!C.isOff(ds)}">${n}</button>`).join('')}<button data-off aria-pressed="${C.isOff(ds)}">請假</button></div>
+  <p class="cd"><b>${Math.max(0,d2)}</b> 天後考 N2${d3>=0?`，<b>${d3}</b> 天後考 N3`:''}。</p><p class="cd">已走 <b>${Math.floor(tot/60)}</b> 小時，連續 <b>${C.streak()}</b> 天。</p>
+  <a class="due" href="#review"><b>${due+np.k.length+np.w.length}</b><span>張複習卡在等你<br><small>到期 ${due}・新卡 ${np.k.length+np.w.length}</small></span></a>
+  <details class="sm"><summary>課表外多學了</summary><div class="row"><button data-ex="15">＋15 分</button><button data-ex="30">＋30 分</button><button data-ex="-15">－15 分</button>${S().extra[ds]?'已記 '+S().extra[ds]+' 分':''}</div></details></aside></div>`;
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ck){const c=S().chk[ds]||(S().chk[ds]={}),p=F.ps.find(x=>x.k===b.dataset.ck);c[p.k]?delete c[p.k]:c[p.k]=p.min}else if(b.dataset.mode){S().mode[ds]=b.dataset.mode;delete S().off[ds]}else if(b.dataset.off!=null){C.isOff(ds)?delete S().off[ds]:S().off[ds]=1}else if(b.dataset.ex)S().extra[ds]=Math.max(0,(S().extra[ds]||0)+ +b.dataset.ex);else return;C.save();today(el)}}
 
 /* ---------- 進度 ---------- */

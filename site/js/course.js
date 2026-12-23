@@ -1,14 +1,10 @@
 // 課程列表、上課流程、假名日、測驗
 import{$,$$,esc,jp,jpp,ruby,plain,kanaOf,sents,shuffle,load,toast,addD}from'./util.js';
 import*as C from'./core.js';import{L}from'./core.js';import*as K from'./cards.js';import{KANA,pitch,readOK}from'./kana.js';
-import{play,stop,voices,SPD,U,speak}from'./audio.js';import{quizItem,runQuiz,furi,scriptHTML,scUnits}from'./quiz.js';import{strokePlayer,writePad}from'./write.js';import{recorder}from'./speech.js';import{kanaMemo}from'./memory.js';import{DAYS,HOOK}from'./kanastory.js';import{kana2rom}from'./kana.js';
+import{play,stop,voices,SPD,U,speak}from'./audio.js';import{quizItem,runQuiz,furi,scriptHTML,scUnits}from'./quiz.js';import{strokePlayer,writePad}from'./write.js';import{recorder}from'./speech.js';import{kanaMemo}from'./memory.js';import{DAYS,HOOK}from'./kanastory.js';import{kana2rom}from'./kana.js';import{places,banner,ink}from'./road.js';
 const S=()=>C.S;const les=id=>S().les[id]||(S().les[id]={st:[]});
 export const STEPS=['開場','寓言','會話','生詞','文法 1','文法 2','文法 3','文法 4','聽力','閱讀','跟讀','作文','小測'];
-let openLv=null;
-export function list(el){const nu=C.nextUnit();openLv=openLv||nu?.lv||(nu?.k==='kana'?'假名':'N5');const lv=openLv;
-  el.innerHTML=`<div class="wrap"><h1>課程</h1><p class="mute">每課 13 個步驟，大約 3 小時，分四節上完。主角是剛到東京的留學生林，從第一天自我介紹，一路到在旅行社正式上班。</p><div class="seg">${['假名','N5','N4','N3','N2'].map(x=>`<button data-l="${x}" aria-pressed="${x===lv}">${x}<small>${x==='假名'?[1,2,3,4,5,6].filter(i=>C.done('K'+i)).length+'/6':C.IX.lessons.filter(l=>l.lv===x&&C.done(l.id)).length+'/'+C.IX.lessons.filter(l=>l.lv===x).length}</small></button>`).join('')}</div>
-  <div class="cards">${lv==='假名'?[1,2,3,4,5,6].map(i=>`<a class="card${C.done('K'+i)?' dn':''}${nu?.id==='K'+i?' cur':''}" href="#kanaday/${i}"><small>第 ${i} 天・${i<4?'平假名':'片假名'}</small><b>${DAYS[i].t}</b><span class="jp" lang="ja">${KANA.filter(k=>k.day===i&&k.grp!=='yoon').slice(0,8).map(k=>k.g).join(' ')}</span></a>`).join(''):C.UNITS.filter(u=>u.lv===lv).map(u=>{if(u.k==='rev')return`<a class="card rev${C.done(u.id)?' dn':''}${nu?.id===u.id?' cur':''}" href="#test/${u.id}"><small>複習課</small><b>第 ${L[u.ls[0]].no}–${L[u.ls[u.ls.length-1]].no} 課測驗</b><span>抽 30 題，80% 過關</span></a>`;const l=L[u.id],x=S().les[u.id],p=x?.st?.length||0;return`<a class="card${C.done(u.id)?' dn':''}${nu?.id===u.id?' cur':''}" href="#lesson/${u.id}"><small>第 ${l.no} 課${x?.best?`・小測 ${x.best}%`:p?`・${p}/13`:''}</small><b class="jp" lang="ja">${esc(l.t)}</b><span>${esc(l.zh)}</span><em>${l.g.map(g=>esc(g[1])).join('、')}</em></a>`}).join('')}</div></div>`;
-  el.onclick=e=>{const b=e.target.closest('[data-l]');if(b){openLv=b.dataset.l;list(el)}}}
+export const list=el=>places(el);
 
 /* ---------- 假名日 ---------- */
 const rowsOf=(n,s)=>KANA.filter(k=>k.day===n&&s.rows.includes(k.row));
@@ -18,7 +14,7 @@ const chips=t=>esc(t).replace(/([「]?)\[(.+?)\]([，。；：」、]*)/g,(_,p,g
 export function kanaDay(el,n,at){n=Math.min(6,Math.max(1,+n||1));const D=DAYS[n],N=D.s.length,x=S().les['K'+n]||{st:[]},ks=KANA.filter(k=>k.day===n);
   at=at==null||at===''?([...Array(N).keys()].find(i=>!x.st.includes(i))??N):Math.min(N,Math.max(0,+at||0));
   const go=i=>{location.hash=`#kanaday/${n}/${i}`};stop();
-  el.innerHTML=`<div class="wrap les"><a class="back" href="#course">← 課程</a><p class="mute" style="margin:8px 0 0">第 ${n} 天・${n<4?'平假名':'片假名'}</p><h1>${D.t}</h1><nav class="steps" aria-label="今天的故事">${D.s.map((s,i)=>`<a href="#kanaday/${n}/${i}" class="${x.st.includes(i)?'ok':''}" ${i===at?'aria-current="step"':''}>第 ${i+1} 幕</a>`).join('')}<a href="#kanaday/${n}/${N}" class="${C.done('K'+n)?'ok':''}" ${at===N?'aria-current="step"':''}>總回想</a></nav><div id="body"></div></div>`;
+  el.innerHTML=`${banner({day:n,act:at,title:D.t,sub:`第 ${n} 天・${n<4?'平假名':'片假名'}`,done:x.st.includes(at)})}<div class="wrap les"><nav class="steps" aria-label="今天的故事">${D.s.map((s,i)=>`<a href="#kanaday/${n}/${i}" class="${x.st.includes(i)?'ok':''}" ${i===at?'aria-current="step"':''}>第 ${i+1} 幕</a>`).join('')}<a href="#kanaday/${n}/${N}" class="${C.done('K'+n)?'ok':''}" ${at===N?'aria-current="step"':''}>總回想</a></nav><div id="body"></div></div>`;
   const B=$('#body');$('.steps [aria-current]',el)?.scrollIntoView({inline:'center',block:'nearest'});
   if(at===N)return kanaEnd(B,n,D,ks);
   const s=D.s[at],K0=rowsOf(n,s),big=K0.filter(k=>HOOK[k.g]),rest=K0.filter(k=>!HOOK[k.g]);
@@ -34,7 +30,7 @@ export function kanaDay(el,n,at){n=Math.min(6,Math.max(1,+n||1));const D=DAYS[n]
     shuffle(K0).slice(0,8).forEach(k=>it.push({q:`「${k.g}」怎麼念？`,o:[k.r,...pick(P,z=>z.r,k.r)],e:HOOK[k.g]?.h||`${k.g}＝${k.r}`}));
     shuffle(big).slice(0,4).forEach(k=>it.push({q:`故事裡的 ${HOOK[k.g].pic}，是哪個字？`,o:[k.g,...pick(P.filter(z=>z.r!==k.r),z=>z.g,k.g)],e:`${k.g}＝${k.r}。${HOOK[k.g].h}`}));
     const W=s.words.length>3?s.words:[...s.words,...D.s.flatMap(z=>z.words)];shuffle(s.words).slice(0,4).forEach(w=>{const r=kana2rom(w[0]),near=[...new Set(W.map(z=>kana2rom(z[0])))];it.push({q:`「${w[0]}」怎麼念？`,o:[r,...pick(near.length>3?near:[...near,'sakana','teki','kaori','asoko'],z=>z,r)],e:`${w[0]}＝${w[1]}${w[2]?`（${w[2]}）`:''}`})});
-    runQuiz($('#kq'),shuffle(it),{pass:80,quit:false,item:{noRecord:1},onPass:()=>{if(!x.st.includes(at)){x.st.push(at);S().les['K'+n]=x;C.save()}},after:`<a class="btn pri" href="#kanaday/${n}/${at+1}">${at+1<N?'下一幕':'總回想'}</a>`})};
+    runQuiz($('#kq'),shuffle(it),{pass:80,quit:false,item:{noRecord:1},onPass:()=>{if(!x.st.includes(at)){x.st.push(at);S().les['K'+n]=x;C.save();ink({day:n,act:at,next:`#kanaday/${n}/${at+1}`,nl:at+1<N?'下一幕':'總回想'})}},after:`<a class="btn pri" href="#kanaday/${n}/${at+1}">${at+1<N?'下一幕':'總回想'}</a>`})};
   B.onclick=e=>{const w=e.target.closest('[data-w]');if(w){const v=s.words[+w.dataset.w];w.innerHTML=`<span class="jp" lang="ja">${v[0]}</span><b>${kana2rom(v[0])}</b><small>${esc(v[1])}${v[2]?`・${v[2]}`:''}</small>`;play([{v:2,s:.9,t:sayOf(v)}]);return}
     const r=e.target.closest('[data-r]');if(r){const k=KANA.find(z=>z.id===r.dataset.r);r.classList.add('on');$('b',r).textContent=k.g;play([U(k.g,'N5')]);return}
     const b=e.target.closest('[data-k]');if(b)kanaBox($('#kd'),KANA.find(z=>z.id===b.dataset.k))}}
@@ -52,7 +48,7 @@ function kanaEnd(B,n,D,ks){const big=ks.filter(k=>HOOK[k.g]),nw=ks.filter(k=>!S(
 export async function lesson(el,id,step){const m=L[id];if(!m)return list(el);const x=S().les[id];step=step==null||step===''?Math.min(12,x&&x.st.length&&!x.d?[...Array(13).keys()].find(i=>!x.st.includes(i))??0:0):Math.min(12,Math.max(0,+step));
   el.innerHTML='<div class="wrap mute">載入中…</div>';let d,f;try{[d,f]=await Promise.all([load('lessons/'+id),load('fables/'+id)]);d.memo=await load('memo/'+id).catch(()=>null)}catch(e){el.innerHTML=`<div class="wrap"><div class="note warn">這一課載入失敗，請檢查網路後重試。</div><button onclick="location.reload()">重新載入</button></div>`;return}
   const go=i=>{location.hash=`#lesson/${id}/${i}`};
-  el.innerHTML=`<div class="wrap les"><div class="lh"><a class="back" href="#course">← 課程</a><span class="mute">${C.lname(id)}・${esc(m.zh)}</span><button class="txt" id="fr">注音：${furi()?'開':'關'}</button></div><h1 class="jp" lang="ja">${esc(m.t)}</h1><nav class="steps" aria-label="課程步驟">${STEPS.map((s,i)=>`<a href="#lesson/${id}/${i}" class="${les(id).st.includes(i)?'ok':''}" ${i===step?'aria-current="step"':''}>${s}</a>`).join('')}</nav><div id="body"></div><div class="btns stick">${step?`<button id="pv">上一步</button>`:''}${step<12?`<button class="pri" id="nx">${step===0?'開始':'完成，下一步'}</button>`:''}</div></div>`;
+  el.innerHTML=`${banner({les:id,title:m.t,sub:`${C.lname(id)}・${m.zh}`,ja:1,slim:step>0})}<div class="wrap les"><button class="txt fr" id="fr">注音：${furi()?'開':'關'}</button><nav class="steps" aria-label="課程步驟">${STEPS.map((s,i)=>`<a href="#lesson/${id}/${i}" class="${les(id).st.includes(i)?'ok':''}" ${i===step?'aria-current="step"':''}>${s}</a>`).join('')}</nav><div id="body"></div><div class="btns stick">${step?`<button id="pv">上一步</button>`:''}${step<12?`<button class="pri" id="nx">${step===0?'開始':'完成，下一步'}</button>`:''}</div></div>`;
   $('.steps [aria-current]',el)?.scrollIntoView({inline:'center',block:'nearest'});const B=$('#body');stop();
   $('#fr').onclick=()=>{S().set.furi=furi()?0:1;C.save();lesson(el,id,step)};if($('#pv'))$('#pv').onclick=()=>go(step-1);
   const mark=()=>{const l=les(id);if(!l.st.includes(step))l.st.push(step);C.save();const h='#lesson/'+id;if(step===3)C.tickHref(h);if(step===7)C.tickHref(h+'/4');if(step===9)C.tickHref(h+'/8')};
@@ -86,7 +82,7 @@ const VIEW={
   const G=[0,1,2,3].map(i=>pool.find(q=>q.id===`${id}#g${i}${['q0','q1','ord'][Math.floor(Math.random()*3)]}`)),x=pool.find(q=>q.id===`${id}#g${Math.floor(Math.random()*4)}ord`&&!G.includes(q));
   const vs=shuffle(d.vocab),vq=vs.slice(0,3).map(v=>({q:v[0],o:[v[1],...shuffle(d.vocab.filter(y=>y[1]!==v[1])).slice(0,3).map(y=>y[1])],e:`${plain(v[0])}（${kanaOf(v[0])}）`})),rq=vs.filter(v=>/\{/.test(v[0])).slice(3,6).map(v=>({t:'讀音',q:`「${plain(v[0])}」怎麼讀？`,o:[kanaOf(v[0]),...fake(kanaOf(v[0]))],e:v[1]}));
   const items=shuffle([...G,x,...vq,...rq].filter(Boolean)).slice(0,10);
-  runQuiz($('#fin'),items,{pass:80,quit:false,onScore:p=>{const l=les(id);l.best=Math.max(l.best||0,p);C.save()},onPass:()=>{const l=les(id);if(!l.st.includes(12))l.st.push(12);l.d=l.d||C.learnDay();K.addGram(id);C.finishUnit(id);C.tickHref('#lesson/'+id+'/10');toast('這課完成！文法卡明天開始複習')},after:`<a class="btn" href="#course">課程列表</a><a class="btn pri" href="#today">回到今天</a>`})}};
+  runQuiz($('#fin'),items,{pass:80,quit:false,onScore:p=>{const l=les(id);l.best=Math.max(l.best||0,p);C.save()},onPass:()=>{const l=les(id);if(!l.st.includes(12))l.st.push(12);l.d=l.d||C.learnDay();K.addGram(id);C.finishUnit(id);C.tickHref('#lesson/'+id+'/10');ink({les:id,next:'#today',nl:'回到今天'});toast('招牌寫上字了。文法卡明天開始複習',4000)},after:`<a class="btn" href="#course">課程列表</a><a class="btn pri" href="#today">回到今天</a>`})}};
 // 讀音干擾項：長短音、清濁、促音
 export function fake(r){const o=new Set(),sw={か:'が',き:'ぎ',く:'ぐ',け:'げ',こ:'ご',さ:'ざ',し:'じ',す:'ず',せ:'ぜ',そ:'ぞ',た:'だ',ち:'じ',て:'で',と:'ど',は:'ば',ひ:'び',ふ:'ぶ',へ:'べ',ほ:'ぼ'},rv=Object.fromEntries(Object.entries(sw).map(([a,b])=>[b,a]));const put=x=>{if(x&&x!==r&&x.length)o.add(x)};
   if(/う/.test(r.slice(1)))put(r[0]+r.slice(1).replace('う',''));if(/い$/.test(r)&&r.length>2)put(r.slice(0,-1));if(/っ/.test(r))put(r.replace('っ',''));if(/ょ(?!う)/.test(r))put(r.replace(/ょ(?!う)/,'ょう'));if(/ゅ(?!う)/.test(r))put(r.replace(/ゅ(?!う)/,'ゅう'));
