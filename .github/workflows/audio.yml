@@ -6,15 +6,20 @@ jobs:
   tts:
     runs-on: ubuntu-latest
     timeout-minutes: 330
+    permissions: {contents: read}
     strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]}}
     services:
       vv: {image: 'voicevox/voicevox_engine:cpu-latest', ports: ['50021:50021']}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: main}
+        with: {ref: main, persist-credentials: false}
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: for i in $(seq 60); do curl -sf localhost:50021/version && break; sleep 3; done
-      - run: rm -f tools/tts_mismatch.jsonl; touch marker && SHARD=${{ matrix.i }}/18 TMAX=18000 python3 tools/tts.py 50021 ${{ inputs.phases }}
+      - env: {PHASES: '${{ inputs.phases }}'}
+        run: |
+          [[ "$PHASES" =~ ^[a-z\ ]+$ ]] || exit 1
+          rm -f tools/tts_mismatch.jsonl; touch marker
+          SHARD=${{ matrix.i }}/18 TMAX=18000 python3 tools/tts.py 50021 $PHASES
       - run: cp tools/tts_mismatch.jsonl site/audio/mismatch-${{ matrix.i }}.jsonl 2>/dev/null || true; find site/audio -newer marker -type f | tar czf new.tgz -T -
         if: always()
       - uses: actions/upload-artifact@v4
