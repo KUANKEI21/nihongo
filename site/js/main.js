@@ -20,4 +20,7 @@ setInterval(()=>{if(document.body.dataset.v==='today'&&document.visibilityState=
   $('#sync').textContent=C.syncText;if(C.isNew())C.save();navigator.storage?.persist?.().catch(()=>{});
   addEventListener('hashchange',route);await route();K.loadVocab().then(()=>{if(['today','dict','review'].includes(document.body.dataset.v)&&!K.running())route()}).catch(()=>toast('單字庫載入失敗，重新整理再試',5000));
   C.setOnPull(()=>{if(document.body.dataset.v==='today')route()});if(C.gist?.id)C.syncNow().then(()=>{if(document.body.dataset.v==='today')route()});
-  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+  if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const sw=navigator.serviceWorker,had=!!sw.controller;
+    // 有新版：在首頁、課程這類頁面直接換；正在上課或答題就只提醒，不打斷
+    sw.addEventListener('controllerchange',()=>{if(!had)return;['today','course','stats','library','tools','exam','dict','setup'].includes(document.body.dataset.v)&&!K.running()&&!/^#exam\/./.test(location.hash)?location.reload():toast('網站有新版本，做完這一節再重新整理',6000)});
+    sw.register('sw.js').catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sw.getRegistration().then(r=>r&&r.update()).catch(()=>{})})}})();
