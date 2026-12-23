@@ -1,6 +1,6 @@
 // 狀態、儲存、同步、課程引擎
 import{$,fmt,pd,addD,diffD,wd,toM,load,toast,dlabel}from'./util.js';
-import{KANA}from'./kana.js';
+import{KANA}from'./kana.js';import{DAYS}from'./kanastory.js';
 export let IX=null;export const L={};           // index.json 與課程表
 export async function loadIndex(){IX=await load('index');IX.lessons.forEach(l=>L[l.id]=l);buildUnits();return IX}
 
@@ -25,7 +25,7 @@ export const norm=r=>{r=obj(r);const s=fresh();s.set=cleanSet(r.set);s.upd=N(r.u
   s.qs=mapO(r.qs,/^[^<>"'&]{1,80}$/,x=>x&&typeof x==='object'?{n:N(x.n),ok:N(x.ok),w:N(x.w),c:N(x.c),d:isD(x.d)?x.d:''}:undefined);
   s.memo=mapO(r.memo,/^[^<>"'&]{1,80}$/,v=>str(v,60)||undefined);s.units=mapO(r.units,/^[\w-]{1,20}$/,dt);s.reads=mapO(r.reads,/^[\w-]{1,40}$/,dt);for(const k of['extra','act','tests'])s[k]=mapO(r[k],DK,nv);
   s.mode=mapO(r.mode,DK,v=>['full','busy','min'].includes(v)?v:undefined);s.off=mapO(r.off,DK,v=>v?1:undefined);s.chk=mapO(r.chk,DK,m=>mapO(m,/^\w{1,6}$/,nv));
-  s.les=mapO(r.les,LK2,l=>{l=obj(l);const o={st:Array.isArray(l.st)?[...new Set(l.st.map(N).filter(n=>n>=0&&n<13))]:[]};if(l.best)o.best=N(l.best);if(isD(l.d))o.d=l.d;return o});
+  s.les=mapO(r.les,/^(n[2-5]-\d{2}|K[1-6])$/,l=>{l=obj(l);const o={st:Array.isArray(l.st)?[...new Set(l.st.map(N).filter(n=>n>=0&&n<13))]:[]};if(l.best)o.best=N(l.best);if(isD(l.d))o.d=l.d;return o});
   s.essays=mapO(r.essays,LK2,e=>{e=obj(e);return{t:str(e.t,4000),at:N(e.at),c:Array.isArray(e.c)?e.c.map(N):[]}});
   s.custom=(Array.isArray(r.custom)?r.custom:[]).filter(c=>c&&/^c\w+$/.test(c.id)).map(c=>({id:c.id,w:str(c.w,60),r:str(c.r,60),m:str(c.m)}));s.del=(Array.isArray(r.del)?r.del:[]).filter(x=>/^\w{1,30}$/.test(x)).slice(-2000);
   s.papers=(Array.isArray(r.papers)?r.papers:[]).filter(p=>p&&/^n[2-5]-\d$/.test(p.id)&&isD(p.d)).map(p=>({id:p.id,lv:p.id.slice(0,2).toUpperCase(),d:p.d,at:N(p.at),k:N(p.k),r:N(p.r),l:N(p.l),avg:N(p.avg),min:N(p.min),full:p.full?1:0,safe:!!p.safe,...(p.a?{a:mapO(p.a,/^[vgrl]\d{1,3}$/,nv)}:{})}));
@@ -114,7 +114,7 @@ export function behind(){const t=learnDay(),x3=S.set.exN3,pre=UNITS.filter(u=>PR
   return Math.min(a,pre)+Math.min(b,UNITS.length-pre)-UNITS.filter(u=>S.units[u.id]&&S.units[u.id]<t).length}
 // 照目前進度，某段課程預計哪天上完
 export function finishDate(segs){const l=Object.entries(plan()).filter(([d,u])=>segs.includes(u.seg));return l.length?l[l.length-1][0]:null}
-export const PH={kana:['假名集中','#d23f29','6 天學會兩套假名，之後所有教材都不再用羅馬拼音。'],base:['初級（N5・N4）','#1f3a66','54 課：每課有寓言、會話、4 個文法、聽力、閱讀、跟讀、作文和小測。'],n3:['N3 課程','#1e7a78','36 課，每 4 課一次複習課；多讀故事和題庫穿插進行。'],prep:['考前衝刺','#b8860b','完整模擬試卷計時，其餘時間只做錯題和弱項。'],n2:['N2 課程','#5b3f8c','45 課：抽象議題、商務敬語、書面語。'],solid:['鞏固期','#2f5591','文法二刷、長篇閱讀、分科限時練習。'],after:['N1 之路','#1b1612','保持每天複習，開始讀原文小說。'],exam:['考試日','#1b1612',''],pre:['即將開學','#6b625a','']};
+export const PH={kana:['假名集中','#d23f29','6 天連載故事，學會兩套假名。每個字都是故事裡的一件東西，之後的教材不再用羅馬拼音。'],base:['初級（N5・N4）','#1f3a66','54 課：每課有寓言、會話、4 個文法、聽力、閱讀、跟讀、作文和小測。'],n3:['N3 課程','#1e7a78','36 課，每 4 課一次複習課；多讀故事和題庫穿插進行。'],prep:['考前衝刺','#b8860b','完整模擬試卷計時，其餘時間只做錯題和弱項。'],n2:['N2 課程','#5b3f8c','45 課：抽象議題、商務敬語、書面語。'],solid:['鞏固期','#2f5591','文法二刷、長篇閱讀、分科限時練習。'],after:['N1 之路','#1b1612','保持每天複習，開始讀原文小說。'],exam:['考試日','#1b1612',''],pre:['即將開學','#6b625a','']};
 
 /* ---------- 每日課表 ---------- */
 const P=(k,t,d,min,tag,href)=>({k,t,d,min,tag,href});
@@ -143,7 +143,7 @@ export function periods(ds){const s=stage(ds),w=s.w,m=modeOf(ds);if(s.ph==='pre'
     const b=behind(),near=s.near;return[srs,P('p3','週測','這週上過的課抽 30 題，看哪裡沒記牢。',45,'practice','#test/week'),b>0&&near?P('mk',`補課：${unitName(nextUnit())}`,`目前落後 ${b} 課，週六補回來。`,90,'input',unitHref(nextUnit())):story,P('p5','錯題本','把錯題重做到乾淨。',45,'practice','#drill/'+lv+'/wrong'),pk?P('p6',`特輯：${pk.zh}`,'輕鬆的主題課，看完做 12 題。',45,'input','#pack/'+pk.id):drill,im('動漫或日劇 45 分鐘','日文字幕；抽 3 個詞加入單字卡。')]}
   if(s.ph==='after')return[srs,drill,story,im('無字幕節目','綜藝、新聞、日劇都可以。')];
   const u=s.u;
-  if(u&&u.k==='kana'){const nk=KANA.filter(k=>k.day===u.n),nm=u.n<=3?'平假名':'片假名',c=nk.filter(k=>k.grp!=='yoon').slice(0,10).map(k=>k.g).join(' ');return[P('p1',`今天的新假名：${nm}`,`${nk.length} 個。先聽、看字源和筆順，再考自己。`,30,'srs','#kanaday/'+u.n),P('p2','筆順和手寫',`看動畫描紅，每字 3 次：${c} …`,45,'write','#kana/write'),P('p3','假名讀音快打','看字打讀音，速度到每個 2 秒以內。',45,'practice','#tool/kana'),...(m==='busy'?[]:[P('p4','聽辨假名','聽聲音選假名，分清長音、促音、清濁。',45,'listen','#tool/kanaear'),P('p5','寒暄和基本句','特輯「旅行情境句」：先聽，跟著唸。',45,'listen','#pack/p-travel'),P('p6','第二輪複習','把今天的假名不看表默寫一次。',45,'srs','#review')]),im('動漫 30 分鐘','只聽：留意聽得出的詞。')]}
+  if(u&&u.k==='kana'){const nk=KANA.filter(k=>k.day===u.n),nm=u.n<=3?'平假名':'片假名',c=nk.filter(k=>k.grp!=='yoon').slice(0,10).map(k=>k.g).join(' ');return[P('p1',`${nm}故事：《${DAYS[u.n].t}》`,`${DAYS[u.n].s.length} 幕，${nk.length} 個假名。看故事，看圖回想，再讀第一批單字。`,60,'srs','#kanaday/'+u.n),P('p2','筆順和手寫',`看動畫描紅，每字 3 次：${c} …`,45,'write','#kana/write'),P('p3','假名讀音快打','看字打讀音，速度到每個 2 秒以內。',45,'practice','#tool/kana'),...(m==='busy'?[]:[P('p4','聽辨假名','聽聲音選假名，分清長音、促音、清濁。',45,'listen','#tool/kanaear'),P('p5','寒暄和基本句','特輯「旅行情境句」：先聽，跟著唸。',45,'listen','#pack/p-travel'),P('p6','第二輪複習','把今天的假名不看表默寫一次。',45,'srs','#review')]),im('動漫 30 分鐘','只聽：留意聽得出的詞。')]}
   if(u&&u.k==='les'){const l=L[u.id],n=lname(u.id),h='#lesson/'+u.id;if(m==='busy')return[{...srs,min:30},P('p2',`${n}：寓言、會話、生詞`,l.t+'・'+l.zh,45,'input',h),P('p3',`${n}：文法＋小測`,l.g.map(g=>g[1]).join('、'),60,'input',h+'/4')];
     return[srs,P('p2',`${n}：寓言、會話、生詞`,l.t+'・'+l.zh+'。寓言《'+l.f+'》',45,'input',h),P('p3',`${n}：4 個文法`,l.g.map(g=>g[1]).join('、'),45,'input',h+'/4'),P('p4',`${n}：聽力、閱讀`,'先聽再看，讀完全文後答題。',45,'listen',h+'/8'),P('p5',`${n}：跟讀、作文、小測`,'逐句跟讀錄音，寫作文，最後小測 80% 過關。',45,'write',h+'/10'),
       lv==='N5'||lv==='N4'?(u.i%2?P('p6','動詞變化＋聽寫','變化練到不用想；再聽寫最近三課的句子。',45,'practice','#tools'):story):u.i%2?drill:story,im(lv==='N5'?'動漫 45 分鐘':'動漫或日劇 45 分鐘（日文字幕）',lv==='N5'?'只聽，留意聽得出的詞。':'暫停抄下 1 句，用學過的文型拆解。')]}

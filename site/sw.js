@@ -1,6 +1,6 @@
 // 離線：程式和資料「先用快取、背景更新」；音檔聽過就留著
-const V='n-4',A='audio-2';
-const CORE=['./','index.html','css/style.css','manifest.webmanifest','torii.svg','data/index.json','data/vocab.json','data/kanji.json','data/phon.json',...['main','util','core','kana','conj','cards','quiz','audio','home','course','practice','exam','library','write','speech','memory'].map(f=>`js/${f}.js`)];
+const V='n-5',A='audio-2';
+const CORE=['./','index.html','css/style.css','manifest.webmanifest','torii.svg','data/index.json','data/vocab.json','data/kanji.json','data/phon.json','data/hooks.json',...['main','util','core','kana','conj','cards','quiz','audio','home','course','practice','exam','library','write','speech','memory','kanastory'].map(f=>`js/${f}.js`)];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==A).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.hostname==='api.github.com')return;

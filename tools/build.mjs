@@ -25,3 +25,7 @@ const len=s=>plain(s).replace(/\s/g,'').length;
 W('index.json',{lessons,extra,stories:list('stories',d=>({id:d.id,lv:d.lv,no:d.no,t:d.title,zh:d.titleZh,kind:d.kind,intro:d.intro,n:d.paras.reduce((a,p)=>a+len(p[0]),0)})).sort((a,b)=>o[a.lv]-o[b.lv]||a.no-b.no),
  packs:list('packs',d=>({id:d.id,t:d.title,zh:d.titleZh,n:d.sections.reduce((a,s)=>a+s.items.length,0)})),papers:list('papers',d=>({id:d.id,lv:d.lv,no:d.no,n:d.v.length+d.g.length+d.r.length+d.l.length})).sort((a,b)=>o[a.lv]-o[b.lv]||a.no-b.no)});
 console.log('課文生詞對到詞庫',hit,'/',tot,'；另加',Object.keys(extra).length);
+// 單字記法：詞卡用。首次出現的課為準
+const hooks={};lessons.forEach(l=>{const f=D+'memo/'+l.id+'.json';if(!fs.existsSync(f))return;const m=J(f),d=J(D+'lessons/'+l.id+'.json'),by={};m.groups.forEach(g=>g.w.forEach(x=>by[x[0]]=x[1]));
+  d.vocab.forEach(([j])=>{const w=plain(j).trim(),r=kana(j).trim(),id=bySurf[w+'|'+r]||'l:'+w+':'+r;if(by[w])hooks[id]??=by[w]})});
+W('hooks.json',hooks);console.log('有記法的詞',Object.keys(hooks).length);

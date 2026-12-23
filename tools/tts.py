@@ -74,6 +74,8 @@ for ph in sys.argv[2:]:
         for k in 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ':add(2,.9,k)
         for a in 'きしちにひみりぎじびぴ':
             for b in 'ゃゅょ':add(2,.9,a+b)
+    if ph=='kana':
+        for t in json.load(open(H+'/kana_words.json')):add(2,.9,t)
     if ph=='vocab':
         for x in json.load(open(D+'/vocab.json')):add(2,.9,'{%s|%s}'%(x[1],x[2]) if x[2] else x[1])
 if sys.argv[1]=='dump':json.dump(units,open(sys.argv[2] if sys.argv[2].endswith('.json') else H+'/units.json','w'),ensure_ascii=False);sys.exit()

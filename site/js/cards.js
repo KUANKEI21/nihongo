@@ -2,7 +2,7 @@
 import{$,esc,ruby,plain,kanaOf,jp,shuffle,addD,hasKanji,load,toast}from'./util.js';
 import{S,save,today,learnDay,L,IX,done,tickHref,loadIndex}from'./core.js';
 import{KANA,accepts,readOK,pitch,hira}from'./kana.js';
-import{play,wordU,U,speak}from'./audio.js';import{kanaMemo,soundHint,memoBox,ready}from'./memory.js';
+import{play,wordU,U,speak}from'./audio.js';import{kanaMemo,soundHint,memoBox,ready,wordHook}from'./memory.js';
 export let WORDS=[];const WM={};export let vocabReady=false;
 export async function loadVocab(){const v=await load('vocab');const order={N5:0,N4:1,N3:2,N2:3};
   WORDS=v.map(([lv,w,r,pos,m,ex,exm,org,pt])=>({id:'v:'+w+':'+r,kind:'word',lv,w,r,pos,m,ex,exm,org,pt}));
@@ -34,9 +34,9 @@ export const lvlOf=id=>{const c=CARD(id);return!c?0:c.s>=4?2:1};
 let Q=[],qi=0,ses=null,box=null,step='',pool={};
 export function grade(id,ok){const o=S.cards[id]||{s:0,n:0,f:today()};const early=o.d>today()&&o.n;const s=early&&ok?o.s:ok?Math.min(o.s+1,8):o.s>=4?Math.max(1,o.s-3):0;const lp=(o.l||0)+(ok?0:o.n?1:0);S.cards[id]={s,n:(o.n||0)+1,...(lp?{l:lp}:{}),d:ok?(early?o.d:addD(today(),IV[s])):today(),f:o.f||today()};save()}
 function wordMode(c){const n=S.cards[c.id]?.n||0,m=n%3;if(m===1)return'listen';if(m===2&&c.ex&&c.ex.includes(c.w))return'cloze';return hasKanji(c.w)?'read':'mean'}
-export function start(el,opt={}){ready().catch(()=>{});box=el;ses={ok:0,no:0,t:Date.now(),wrong:[]};qi=0;
+export async function start(el,opt={}){await ready().catch(()=>{});box=el;ses={ok:0,no:0,t:Date.now(),wrong:[]};qi=0;
   if(opt.cards)Q=shuffle(opt.cards).map(c=>({c,free:opt.free}));else{const f=opt.filter||(()=>true),due=dueList().filter(f).sort((a,b)=>CARD(a.id).d<CARD(b.id).d?-1:CARD(a.id).d>CARD(b.id).d?1:Math.random()-.5),np=newPool(),nw=[...np.k,...np.w].filter(f).slice(0,opt.kana?70:40);
-    Q=due.map(c=>({c}));for(let i=0;i<nw.length;i+=5){const ch=nw.slice(i,i+5);ch.forEach(c=>Q.push({c,intro:1}));shuffle(ch).forEach(c=>Q.push({c}))}}
+    Q=due.map(c=>({c}));for(let i=0;i<nw.length;i+=5){const ch=nw.slice(i,i+5);ch.forEach(c=>opt.seen?.(c)||Q.push({c,intro:1}));shuffle(ch).forEach(c=>Q.push({c}))}}
   Q.done=opt.onDone;render()}
 const bar=()=>`<div class="rvtop"><span>${Math.min(qi+1,Q.length)} / ${Q.length}</span><div class="pbar"><i style="width:${qi/Math.max(1,Q.length)*100}%"></i></div><span>✓ ${ses.ok}　✕ ${ses.no}</span><button class="txt" id="rvquit">結束</button></div>`;
 const extra=c=>`${c.pos||c.lv?`<div class="sm mute">${esc([c.lv,c.pos,c.org&&'源自 '+c.org].filter(Boolean).join('・'))}</div>`:''}${c.ex?`<div class="wex"><span class="jp" lang="ja">${esc(c.ex)}</span><div class="sm mute">${esc(c.exm||'')}</div></div>`:''}`;
@@ -47,7 +47,7 @@ function opts4(c,f){const lv=WORDS.filter(x=>x.lv===c.lv&&x.id!==c.id&&f(x)!==f(
 const sameish=(a,b)=>{const A=String(a).split(/[；;，,、／/（）()\s]+/).filter(Boolean),B=String(b).split(/[；;，,、／/（）()\s]+/).filter(Boolean);return A.some(x=>B.some(y=>x===y||x.length>1&&y.includes(x)||y.length>1&&x.includes(y)))};
 async function render(){if(!box)return;if(qi>=Q.length)return finish();const it=Q[qi],c=it.c;step='ask';let h=bar();
   if(it.intro){if(c.kind==='kana')h+=`<div class="face"><span class="chip">新假名</span><div class="k jp" lang="ja">${c.g}</div><div class="mean">${c.r}</div>${c.o?`<div class="sm mute">${c.t==='h'?`由「${c.o}」的草書簡化`:`取自「${c.o}」的一部分`}</div>`:''}${kanaMemo(c.g)}<button class="spk" data-say="${c.g}" data-s="0.9">▶ 聽</button></div>`;
-    else h+=`<div class="face"><span class="chip">新單字</span>${face(c,1)}${spk(c)}</div>`;
+    else h+=`<div class="face"><span class="chip">新單字</span>${face(c,1)}${wordHook(c.id)}${spk(c)}</div>`;
     box.innerHTML=h+`<div class="btns"><button id="rvnext" class="pri">記住了</button></div>`;c.kind==='kana'?play([{v:2,s:.9,t:c.g}]):sayW(c);$('#rvnext').focus({preventScroll:true});return}
   if(c.kind==='kana'){box.innerHTML=h+`<div class="face"><div class="k jp" lang="ja">${c.g}</div>${inp('羅馬拼音')}</div><div class="btns"><button id="rvok" class="pri">確定</button></div>`;foc();return}
   if(c.kind==='gram')return renderGram(c,h);
@@ -65,7 +65,7 @@ async function renderGram(c,h){const lv=c.lv.toLowerCase();if(!pool[lv]){box.inn
 function after(ok,c){const it=Q[qi];if(!it.free)grade(c.id,ok);ok?ses.ok++:(ses.no++,ses.wrong.push(c));if(!ok)Q.splice(Math.min(Q.length,qi+4),0,{c,free:it.free});step='shown'}
 function show(ok,msg){const c=Q[qi].c;after(ok,c);const f=$('.face',box);f.classList.add(ok?'good':'bad');
   if(c.kind==='kana'){$('#vd').textContent=msg;if(!ok)f.insertAdjacentHTML('beforeend',kanaMemo(c.g));$('#vd').className='vd '+(ok?'ok':'no');$('#ans').disabled=true;play([{v:2,s:.9,t:c.g}])}
-  else{f.innerHTML=`<div class="vd ${ok?'ok':'no'}">${esc(msg)}</div>${face(c,1)}${ok?'':soundHint(c.w)}${memoBox(c)}${spk(c)}`;sayW(c)}
+  else{f.innerHTML=`<div class="vd ${ok?'ok':'no'}">${esc(msg)}</div>${face(c,1)}${ok?'':wordHook(c.id)||soundHint(c.w)}${memoBox(c)}${spk(c)}`;sayW(c)}
   $('.btns',box)?.remove();box.insertAdjacentHTML('beforeend','<div class="btns"><button id="rvnext" class="pri">下一張</button></div>');$('#rvnext').focus({preventScroll:true})}
 function check(give){const c=Q[qi].c,a=$('#ans'),v=(a?.value||'').trim();if(!give&&!v)return;
   if(c.kind==='kana'){const ok=accepts(c.r).has(v.toLowerCase());return show(ok,ok?'答對：'+c.r:`是 ${c.r}（你打了 ${v}）`)}
