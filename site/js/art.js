@@ -1,18 +1,18 @@
 // 場景：全部由程式畫成 SVG。每個場景有固定光源、遠中近三層；招牌的字由學習進度決定。
 import{esc}from'./util.js';
-let uid=0;const rnd=s=>()=>((s=Math.imul(s^s>>>15,s|1)^(s+=Math.imul(s^s>>>7,s|61)),((s^s>>>14)>>>0)/4294967296));
-const R=(x,y,w,h,f,a='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${a}/>`;
-const P=(d,f,a='')=>`<path d="${d}" fill="${f}" ${a}/>`;
-const L=(d,s,w=2,a='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" ${a}/>`;
-const C=(x,y,r,f,a='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${a}/>`;
-const G=(id,st,v=1)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${v?0:1}" y2="${v?1:0}">${st.map(([o,c,p])=>`<stop offset="${o}" stop-color="${c}"${p!=null?` stop-opacity="${p}"`:''}/>`).join('')}</linearGradient>`;
-const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+let uid=0;export const rnd=s=>()=>((s=Math.imul(s^s>>>15,s|1)^(s+=Math.imul(s^s>>>7,s|61)),((s^s>>>14)>>>0)/4294967296));
+export const R=(x,y,w,h,f,a='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${a}/>`;
+export const P=(d,f,a='')=>`<path d="${d}" fill="${f}" ${a}/>`;
+export const L=(d,s,w=2,a='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" ${a}/>`;
+export const C=(x,y,r,f,a='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${a}/>`;
+export const G=(id,st,v=1)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${v?0:1}" y2="${v?1:0}">${st.map(([o,c,p])=>`<stop offset="${o}" stop-color="${c}"${p!=null?` stop-opacity="${p}"`:''}/>`).join('')}</linearGradient>`;
+export const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 /* 招牌：done 寫好字；cur 是下一塊；其餘空白 */
-function board(x,y,w,h,s,o={}){const v=o.v??h>w,t=[...(s.t||'')],n=t.length||1,z=v?Math.min(w*.74,h*.9/n):Math.min(h*.72,w*.88/n),bg=s.done?o.bg||'#f4e7c8':o.off||'#a99a86',ink=o.ink||'#1d1a1c';
+export function board(x,y,w,h,s,o={}){const v=o.v??h>w,t=[...(s.t||'')],n=t.length||1,z=v?Math.min(w*.74,h*.9/n):Math.min(h*.72,w*.88/n),bg=s.done?o.bg||'#f4e7c8':o.off||'#a99a86',ink=o.ink||'#1d1a1c';
   const txt=s.done?(v?t.map((c,i)=>`<text x="${x+w/2}" y="${y+h/2+(i-(n-1)/2)*z*1.04}" font-size="${z}" fill="${ink}">${c==='ー'?`<tspan rotate="90">｜</tspan>`:esc(c)}</text>`).join(''):`<text x="${x+w/2}" y="${y+h/2}" font-size="${z}" fill="${ink}">${esc(s.t)}</text>`):'';
   const b=`<g class="sg${s.done?' on':''}${s.cur?' cur':''}">${R(x+5,y+6,w,h,'#000','opacity=".22" rx="2"')}${R(x,y,w,h,bg,'rx="2"')}${R(x,y,w,Math.max(3,h*.05),'#fff','opacity=".28"')}${s.done?'':L(v?`M${x+w*.35} ${y+h*.12}V${y+h*.88}M${x+w*.7} ${y+h*.2}V${y+h*.8}`:`M${x+w*.08} ${y+h*.36}H${x+w*.9}M${x+w*.14} ${y+h*.68}H${x+w*.8}`,'#000',1.5,'opacity=".12"')}${txt}${s.cur?`<rect class="ring" x="${x-5}" y="${y-5}" width="${w+10}" height="${h+10}" rx="5" fill="none" stroke="#e8452c" stroke-width="5"/>`:''}</g>`;
   return s.href?`<a href="${s.href}" aria-label="${esc(s.label||s.t)}"><title>${esc(s.label||s.t)}</title>${b}</a>`:b}
-const person=(x,y,k,c,o='')=>`<g transform="translate(${x} ${y}) scale(${k})">${P('M-13 0C-15-34-17-60-10-74Q0-82 10-74C17-60 15-34 13 0Z',c)}${C(0,-88,11,o||'#e2b48c')}${P('M-11-90Q-10-102 0-102 10-102 11-90 4-96-11-90Z','#1c1a20')}${P('M-9 0-8 26H-2L0 2 3 26H9L10 0Z','#23232c')}</g>`;
+export const person=(x,y,k,c,o='')=>`<g transform="translate(${x} ${y}) scale(${k})">${P('M-13 0C-15-34-17-60-10-74Q0-82 10-74C17-60 15-34 13 0Z',c)}${C(0,-88,11,o||'#e2b48c')}${P('M-11-90Q-10-102 0-102 10-102 11-90 4-96-11-90Z','#1c1a20')}${P('M-9 0-8 26H-2L0 2 3 26H9L10 0Z','#23232c')}</g>`;
 
 /* ── 第一站：海邊旅館，冬夜。sky：rain／smoke／storm／moon（跟第一天四幕走） ── */
 function inn(u,o){const r=rnd(7),S=o.signs||[],sky=o.sky||'rain',clear=sky==='moon'||sky==='watch',day=sky==='dawn';let s='<defs>'+G(u+'s',day?[[0,'#7d9cc4'],[.55,'#efb9a4'],[1,'#ffe6bd']]:clear?[[0,'#0f1d3d'],[.55,'#2d4a76'],[1,'#7f93a6']]:[[0,'#17233c'],[.6,'#34496a'],[1,'#6d8093']])+G(u+'w',day?[[0,'#f0c3a8'],[1,'#5f86a6']]:[[0,'#4f6b87'],[1,'#1d3253']])+G(u+'g',day?[[0,'#b59a8a'],[1,'#7d6a6c']]:[[0,'#2b3348'],[1,'#11182b']])+G(u+'l',[[0,'#ffe9a8'],[1,'#f2a64a']])+G(u+'r',[[0,'#ffb75a',.62],[1,'#ffb75a',0]])+G(u+'t',day?[[0,'#75829b'],[1,'#46526d']]:[[0,'#3d4c66'],[1,'#1c2438']])+'</defs>';
