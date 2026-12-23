@@ -14,7 +14,7 @@ jobs:
         with: {ref: main}
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: for i in $(seq 60); do curl -sf localhost:50021/version && break; sleep 3; done
-      - run: touch marker && SHARD=${{ matrix.i }}/18 TMAX=18000 python3 tools/tts.py 50021 ${{ inputs.phases }}
+      - run: rm -f tools/tts_mismatch.jsonl; touch marker && SHARD=${{ matrix.i }}/18 TMAX=18000 python3 tools/tts.py 50021 ${{ inputs.phases }}
       - run: cp tools/tts_mismatch.jsonl site/audio/mismatch-${{ matrix.i }}.jsonl 2>/dev/null || true; find site/audio -newer marker -type f | tar czf new.tgz -T -
         if: always()
       - uses: actions/upload-artifact@v4
@@ -31,7 +31,7 @@ jobs:
         with: {path: dl}
       - run: |
           for f in dl/*/new.tgz; do tar xzf $f || true; done
-          cat site/audio/mismatch-*.jsonl > tools/tts_mismatch.jsonl 2>/dev/null || true; rm -f site/audio/mismatch-*.jsonl; rm -rf dl
+          cat tools/tts_mismatch.jsonl site/audio/mismatch-*.jsonl 2>/dev/null | sort -u > /tmp/mm || true; mv /tmp/mm tools/tts_mismatch.jsonl; rm -f site/audio/mismatch-*.jsonl; rm -rf dl
           git config user.name audio-bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add site/audio; git add -f tools/tts_mismatch.jsonl; git commit -qm "audio: add synthesized clips" || exit 0
           git pull -q --rebase; git push
