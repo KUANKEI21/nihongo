@@ -1,8 +1,8 @@
 // 離線：程式和資料「先用快取、背景更新」；音檔聽過就留著
-const V='n-13',A='audio-2';
+const V='n-14',A='audio-2';
 const CORE=['./','index.html','css/style.css','css/road.css','manifest.webmanifest','torii.svg','data/index.json','data/vocab.json','data/kanji.json','data/phon.json','data/hooks.json',...['main','util','core','kana','conj','cards','quiz','audio','home','course','practice','exam','library','write','speech','memory','kanastory','art','road','books','map'].map(f=>`js/${f}.js`)];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==A).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^(n|audio)-/.test(x)&&x!==V&&x!==A).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.hostname==='api.github.com')return;
   if(u.pathname.includes('/audio/')){if(r.headers.has('range'))return e.respondWith(caches.open(A).then(async c=>{let m=await c.match(u.href);if(!m){m=await fetch(u.href);if(!m.ok)return m;await c.put(u.href,m.clone())}const b=await m.arrayBuffer(),x=/bytes=(\d+)-(\d*)/.exec(r.headers.get('range')),s=+x[1],n=x[2]?Math.min(+x[2],b.byteLength-1):b.byteLength-1;return new Response(b.slice(s,n+1),{status:206,headers:{'Content-Type':'audio/mpeg','Content-Length':n-s+1,'Content-Range':`bytes ${s}-${n}/${b.byteLength}`,'Accept-Ranges':'bytes'}})}));
     return e.respondWith(caches.open(A).then(async c=>await c.match(u.href)||fetch(r).then(x=>{if(x.ok&&x.status===200)c.put(u.href,x.clone());return x})))}
