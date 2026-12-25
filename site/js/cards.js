@@ -1,5 +1,5 @@
 // 間隔複習：假名、單字（三種考法）、文法
-import{$,esc,ruby,plain,kanaOf,jp,shuffle,addD,hasKanji,load,toast}from'./util.js';
+import{$,esc,ruby,plain,kanaOf,jp,shuffle,addD,diffD,hasKanji,load,toast}from'./util.js';
 import{S,save,today,learnDay,L,IX,done,tickHref,loadIndex}from'./core.js';
 import{KANA,accepts,readOK,pitch,hira}from'./kana.js';
 import{play,wordU,U,speak}from'./audio.js';import{lostArt}from'./road.js';import{kanaMemo,soundHint,memoBox,ready,wordHook}from'./memory.js';
@@ -32,7 +32,9 @@ export const lvlOf=id=>{const c=CARD(id);return!c?0:c.s>=4?2:1};
 
 /* ---------- 複習流程 ---------- */
 let Q=[],qi=0,ses=null,box=null,step='',pool={};
-export function grade(id,ok){const o=S.cards[id]||{s:0,n:0,f:today()};const early=o.d>today()&&o.n;const s=early&&ok?o.s:ok?Math.min(o.s+1,8):o.s>=4?Math.max(1,o.s-3):0;const lp=(o.l||0)+(ok?0:o.n?1:0);S.cards[id]={s,n:(o.n||0)+1,...(lp?{l:lp}:{}),d:ok?(early?o.d:addD(today(),IV[s])):today(),f:o.f||today()};save()}
+// 逐次紀錄 h：每答一次 3 字元＝2 位三十六進制日數（由 2026-12-01 起）＋0–3（1＝答對，2＝當時已寫自己的聯想，可相加），最多留 60 次
+export const stamp=(id,ok)=>Math.max(0,Math.min(1295,diffD('2026-12-01',today()))).toString(36).padStart(2,'0')+((ok?1:0)+(S.memo[id]?2:0));
+export function grade(id,ok){const o=S.cards[id]||{s:0,n:0,f:today()};const early=o.d>today()&&o.n;const s=early&&ok?o.s:ok?Math.min(o.s+1,8):o.s>=4?Math.max(1,o.s-3):0;const lp=(o.l||0)+(ok?0:o.n?1:0);S.cards[id]={s,n:(o.n||0)+1,...(lp?{l:lp}:{}),h:((o.h||'')+stamp(id,ok)).slice(-180),d:ok?(early?o.d:addD(today(),IV[s])):today(),f:o.f||today()};save()}
 function wordMode(c){const n=S.cards[c.id]?.n||0,m=n%3;if(m===1)return'listen';if(m===2&&c.ex&&c.ex.includes(c.w))return'cloze';return hasKanji(c.w)?'read':'mean'}
 export async function start(el,opt={}){await ready().catch(()=>{});box=el;ses={ok:0,no:0,t:Date.now(),wrong:[],seen:[]};qi=0;
   if(opt.cards)Q=shuffle(opt.cards).map(c=>({c,free:opt.free}));else{const f=opt.filter||(()=>true),due=dueList().filter(f).sort((a,b)=>CARD(a.id).d<CARD(b.id).d?-1:CARD(a.id).d>CARD(b.id).d?1:Math.random()-.5),np=newPool(),nw=[...np.k,...np.w].filter(f).slice(0,opt.kana?70:40);
@@ -65,7 +67,7 @@ async function renderGram(c,h){const lv=c.lv.toLowerCase();if(!pool[lv]){box.inn
 function after(ok,c){const it=Q[qi];if(!it.free)grade(c.id,ok);if(!ses.seen.includes(c))ses.seen.push(c);ok?ses.ok++:(ses.no++,ses.wrong.push(c));if(!ok)Q.splice(Math.min(Q.length,qi+4),0,{c,free:it.free});step='shown'}
 function show(ok,msg){const c=Q[qi].c;after(ok,c);const f=$('.face',box);f.classList.add(ok?'good':'bad');
   if(c.kind==='kana'){$('#vd').textContent=msg;if(!ok)f.insertAdjacentHTML('beforeend',kanaMemo(c.g));$('#vd').className='vd '+(ok?'ok':'no');$('#ans').disabled=true;play([{v:2,s:.9,t:c.g}])}
-  else{f.innerHTML=`<div class="vd ${ok?'ok':'no'}">${esc(msg)}</div>${face(c,1)}${ok?'':wordHook(c.id)||soundHint(c.w)}${memoBox(c)}${spk(c)}`;sayW(c)}
+  else{f.innerHTML=`<div class="vd ${ok?'ok':'no'}">${esc(msg)}</div>${face(c,1)}${ok?'':wordHook(c.id)||soundHint(c.w)}${memoBox(c,!ok)}${spk(c)}`;sayW(c)}
   $('.btns',box)?.remove();box.insertAdjacentHTML('beforeend','<div class="btns"><button id="rvnext" class="pri">下一張</button></div>');$('#rvnext').focus({preventScroll:true})}
 function check(give){const c=Q[qi].c,a=$('#ans'),v=(a?.value||'').trim();if(!give&&!v)return;
   if(c.kind==='kana'){const ok=accepts(c.r).has(v.toLowerCase());return show(ok,ok?'答對：'+c.r:`是 ${c.r}（你打了 ${v}）`)}
