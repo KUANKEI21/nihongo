@@ -20,7 +20,10 @@ imasu:{j:'います',ro:'imasu',zh:'（人、動物）喺度',card:['いる','�
 umi:{j:'うみ',ro:'umi',zh:'海',card:['{海|うみ}','海','海豹話識路，不過係水底嗰條']},
 kaze:{j:'かぜ',ro:'kaze',zh:'風',card:['{風|かぜ}','風','民宿塊板：かぜを まって います']}};
 const Z=(s,f,t)=>({s,f,t}),J=(s,f,j,a,h)=>({s,f,j,a,h});
-export const CH={id:'c1',no:1,word:'まって',title:'等等',words:Object.values(LEX).filter(x=>x.card).map(x=>x.card),start:'pro',nodes:{
+/* 章尾：今朝聽到的和現在聽到的（最後一個數字是配音） */
+export const ECHO=[['車廂廣播','<つぎは>、ほまち、ほまち。','次は、ほまち、ほまち。','下一站：ほまち。「つぎは」留返第二日',52],['月台，大森','[matte]！[matte]！','待って！待って！','等等！你個行李箱！',53],['候車室，大森','[kippu]？','切符？','張飛呢？',53],['路中間，凪','[neko]が ねころんだ。','猫が寝転んだ。','貓瞓低咗。（さむい。）',2],['漁港，渡','まる{は} [umi]に [imasu|いません]。','まるは、海にいません。','まる唔喺海',11],['明信片','ほまちで [matte] [imasu]。','ほまちで、待っています。','喺帆待，等緊你',8]];
+export const CH={id:'c1',no:'一',word:'まって',title:'等等',words:Object.values(LEX).filter(x=>x.card).map(x=>x.card),start:'pro',bg:'desk',f0:{},echo:ECHO,endline:'朝早你以為佢解「等等」。夜晚你知道佢可以係「等緊你」。',ld:'你唔識日文。有人喺呢個鎮等緊你。',next:{no:'二',word:'だれ',t:'影相嗰個，係邊個？'},
+clues:[['nagi','凪','車站嗰部電話'],['akari','あかり','寫錯咗嘅「ま」'],['wataru','渡','影相嗰個位']],nodes:{
 pro:[{bg:'desk'},'三個星期前，信箱入面多咗張明信片。',{ask:'name',t:'寄畀邊個？寫低你嘅名。'},{card:1},
 '背面得一行日文。寄件人冇寫名，淨係蓋咗個印。最尾嗰幾個字俾雨水化開咗。',
 '你一個日文字都唔識，於是用電話影低佢，叫翻譯 app 幫手。',Z('app','','「帆町，等等。」'),
@@ -162,10 +165,9 @@ end1:['「今日，我喺車站。」','寫信嗰個人，今日見到你落車�
 q1:['你即刻諗起月台上面，望住架火車寫低啲嘢嘅凪。',{go:'end2'}],q2:['你即刻諗起月台上面，跑得好快嘅渡。佢真係趕時間，定係想走？',{go:'end2'}],q3:['你即刻諗起月台盡頭，著住黃色雨褸、一郁都唔郁嗰個人。',{go:'end2'}],
 end2:['你反轉張明信片。後面貼住一張即影即有。',{photo:1},'係你嘅背脊。今日，啱啱踏落月台嗰下。','凪、渡、大森、黃色雨褸。四個人都喺相入面，四個都望住你。',Z('maru','n','即係邊個都有可能。'),'你望住張相，手心開始凍。','四個人，都喺相入面。',Z('you','','咁影相嗰個，係邊個？'),Z('maru','shock','……'),'你識咗佢成日，第一次見佢冇嘢講。',{end:1}]
 }};
-/* 章尾：今朝聽到的和現在聽到的 */
-export const ECHO=[['車廂廣播','<つぎは>、ほまち、ほまち。','次は、ほまち、ほまち。','下一站：ほまち。「つぎは」留返第二日'],['月台，大森','[matte]！[matte]！','待って！待って！','等等！你個行李箱！'],['候車室，大森','[kippu]？','切符？','張飛呢？'],['路中間，凪','[neko]が ねころんだ。','猫が寝転んだ。','貓瞓低咗。（さむい。）'],['漁港，渡','まる{は} [umi]に [imasu|いません]。','まるは、海にいません。','まる唔喺海'],['明信片','ほまちで [matte] [imasu]。','ほまちで、待っています。','喺帆待，等緊你']];
 /* 未知道名之前，名牌寫甚麼；知道後由 set 的旗打開 */
 export const ALIAS={oomori:['mO','戴帽嘅阿伯'],maru:['mM','海豹'],nagi:['mN','深藍大褸嘅女人'],akari:['mA','紮頭巾嘅女仔'],wataru:['mW','孭箱嘅男人']};
 export const CAST={oomori:['大森',53],maru:['まる'],seal0:['？？？'],nagi:['凪',2],akari:['あかり',8],wataru:['渡',11],mine:['廚房入面',16],kiyo:['番台阿姨',16],car:['車廂廣播',52],you:['你',13],app:['翻譯 app']};
 /* 給 tools/tts.py：全部日文台詞 */
-export function lines(){const o=[],V=s=>CAST[s]?.[1]||13,add=(v,t)=>t&&o.push([v,.9,t]);for(const n of Object.values(CH.nodes))for(const c of n){if(c.j)add(V(c.s),c.a);if(c.pick)c.pick.forEach(p=>p.j&&add(13,p.a||p.j+'。'));if(c.tiles)add(13,c.tiles.a);if(c.walk)add(53,c.walk.a)}ECHO.forEach((e,i)=>add([52,53,53,2,11,8][i],e[2]));for(const x of Object.values(LEX))add(2,x.j);add(8,'今日、駅にいました。');add(2,'風を待っています。');return o}
+export function linesOf(ch,lex){const o=[],V=s=>CAST[s]?.[1]||13,add=(v,t)=>t&&o.push([v,.9,t]);for(const n of Object.values(ch.nodes))for(const c of n){if(c.j)add(V(c.s),c.a);if(c.pick)c.pick.forEach(p=>p.j&&add(13,p.a||p.j+'。'));if(c.tiles)add(13,c.tiles.a);if(c.walk)add(53,c.walk.a)}ch.echo.forEach(e=>add(e[4],e[2]));for(const x of Object.values(lex))add(2,x.j);return o}
+export const lines=()=>linesOf(CH,LEX);

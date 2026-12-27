@@ -81,7 +81,7 @@ for ph in sys.argv[2:]:
         for d in load('series'):
             if isinstance(d,dict):[add(2,.9,w[0]) for w in d['words']]+[add(2,.9,'{%s|%s}'%(re.sub(RBK,r'\1',w[0]),re.sub(RBK,r'\2',w[0]))) for w in d['words'] if '{' in w[0]]
     if ph=='vn':
-        for v,s,t in json.loads(subprocess.run(['node','--input-type=module','-e',"import('%s').then(m=>console.log(JSON.stringify(m.lines())))"%('file://'+os.path.abspath(H+'/../site/js/vn-ch1.js'))],capture_output=True,text=True,check=True).stdout):add(v,s,t)
+        for v,s,t in json.loads(subprocess.run(['node','--input-type=module','-e',"const o=[];for(const f of '%s'.split(','))o.push(...(await import(f)).lines());console.log(JSON.stringify(o))"%','.join('file://'+f for f in sorted(glob.glob(os.path.abspath(H+'/../site/js')+'/vn-ch*.js')))],capture_output=True,text=True,check=True).stdout):add(v,s,t)
     if ph=='vocab':
         for x in json.load(open(D+'/vocab.json')):add(2,.9,'{%s|%s}'%(x[1],x[2]) if x[2] else x[1])
 if sys.argv[1]=='dump':json.dump(units,open(sys.argv[2] if sys.argv[2].endswith('.json') else H+'/units.json','w'),ensure_ascii=False);sys.exit()
