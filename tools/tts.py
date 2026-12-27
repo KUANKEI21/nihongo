@@ -28,7 +28,7 @@ def voices(sc,sex={}):
     return g
 SENT=re.compile(r'[^。！？\n]+[。！？]*[」』）]*')
 def sents(t):return [x.strip() for x in SENT.findall(t) if re.search(r'[\u3040-\u30ff\u4e00-\u9fff]',x)]
-units=[];seen=set()
+units=[];seen=set();RBK=r'\{([^{}|]+)\|([^{}|]+)\}'
 def add(v,s,t):
     k=key('%d|%s|%s'%(v,('%g'%s),t))
     if k not in seen and t.strip():seen.add(k);units.append((k,v,s,t))
@@ -77,6 +77,9 @@ for ph in sys.argv[2:]:
     if ph=='kana':
         for t in json.load(open(H+'/kana_words.json')):add(2,.9,t)
         for t in 'ふぁ ふぃ ふぇ ふぉ てぃ でぃ うぃ うぇ しぇ じぇ ちぇ ゔ'.split():add(2,.9,t)
+    if ph=='ep':
+        for d in load('series'):
+            if isinstance(d,dict):[add(2,.9,w[0]) for w in d['words']]+[add(2,.9,'{%s|%s}'%(re.sub(RBK,r'\1',w[0]),re.sub(RBK,r'\2',w[0]))) for w in d['words'] if '{' in w[0]]
     if ph=='vocab':
         for x in json.load(open(D+'/vocab.json')):add(2,.9,'{%s|%s}'%(x[1],x[2]) if x[2] else x[1])
 if sys.argv[1]=='dump':json.dump(units,open(sys.argv[2] if sys.argv[2].endswith('.json') else H+'/units.json','w'),ensure_ascii=False);sys.exit()

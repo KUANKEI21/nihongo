@@ -2,7 +2,7 @@
 import{$,fmt,pd,addD,diffD,wd,toM,load,toast,dlabel}from'./util.js';
 import{KANA}from'./kana.js';import{DAYS}from'./kanastory.js';
 export let IX=null;export const L={};           // index.json 與課程表
-export async function loadIndex(){IX=await load('index');IX.lessons.forEach(l=>L[l.id]=l);buildUnits();return IX}
+export async function loadIndex(){const[ix,se]=await Promise.all([load('index'),load('series').catch(()=>null)]);IX=ix;IX.series=se;IX.lessons.forEach(l=>L[l.id]=l);buildUnits();return IX}
 
 /* ---------- 狀態 ---------- */
 const LK='nihongo-1';
@@ -109,8 +109,16 @@ export function stage(ds){const{start,exN3,exN2}=S.set,w=wd(ds);if(ds<start)retu
   if(ds<exN3&&u.seg==='n2')return{ph:'solid',lv:'N3',w};
   return{ph:u.seg==='kana'?'kana':u.seg==='base'?'base':u.seg==='n3'?'n3':'n2',lv:u.lv||'N5',u:studyDay(ds)?u:null,near:u,w}}
 function nearUnit(ds){for(let i=1;i<8;i++){const u=unitFor(addD(ds,-i));if(u)return u}return nextUnit()}
-// 進度落後幾個單元
-export function behind(){const t=learnDay(),x3=S.set.exN3,pre=UNITS.filter(u=>PRE_N3.includes(u.seg)).length;let a=0,b=0;for(let d=S.set.start;d<t;d=addD(d,1))if(studyDay(d)&&teach(d))d<=x3?a++:b++;
+/* 出席：上課日有做過任何事＝出席；沒開過＝缺席，不算答錯，課程順延。只由已有紀錄推算，不另存、不補寫 */
+function came(){if(memo.came)return memo.came;const o=new Set();for(const k of['act','extra','tests'])for(const d in S[k])if(S[k][d]>0)o.add(d);for(const d in S.chk)if(Object.keys(S.chk[d]).length)o.add(d);for(const k of['units','reads'])for(const i in S[k])o.add(S[k][i]);S.papers.forEach(p=>o.add(p.d));return memo.came=o}
+export const absent=ds=>ds>=S.set.start&&ds<learnDay()&&studyDay(ds)&&!came().has(ds);
+export function attend(){const o={came:0,miss:0,off:0,gap:[]},c=came(),t=learnDay();for(let d=S.set.start;d<=t;d=addD(d,1)){if(isOff(d))o.off++;else if(c.has(d))o.came++;else if(absent(d))o.miss++}
+  for(let d=addD(t,-1);d>=S.set.start&&!c.has(d);d=addD(d,-1))if(absent(d))o.gap.unshift(d);return o}   // gap＝今天之前連着的缺席日
+// 課程照目前排法，有幾課要拖到考試之後（真的趕不及的數目）
+function late(){const p=Object.entries(plan());return p.filter(([d,u])=>PRE_N3.includes(u.seg)&&d>S.set.exN3&&learnDay()<=S.set.exN3).length+p.filter(([d])=>d>S.set.exN2).length}
+// 要補幾課：缺席的日子用考前的空檔順延，順延不下的才要補
+export function behind(){return Math.max(lag()-attend().miss,late(),0)}
+function lag(){const t=learnDay(),x3=S.set.exN3,pre=UNITS.filter(u=>PRE_N3.includes(u.seg)).length;let a=0,b=0;for(let d=S.set.start;d<t;d=addD(d,1))if(studyDay(d)&&teach(d))d<=x3?a++:b++;
   return Math.min(a,pre)+Math.min(b,UNITS.length-pre)-UNITS.filter(u=>S.units[u.id]&&S.units[u.id]<t).length}
 // 照目前進度，某段課程預計哪天上完
 export function finishDate(segs){const l=Object.entries(plan()).filter(([d,u])=>segs.includes(u.seg));return l.length?l[l.length-1][0]:null}
@@ -167,5 +175,4 @@ export const chk=ds=>S.chk[ds]||{};
 export function tickHref(h){const ds=learnDay(),c=S.chk[ds]||(S.chk[ds]={});let hit=false;for(const p of periods(ds))if(p.href===h&&!c[p.k]){c[p.k]=p.min;hit=true}if(hit)save();return hit}
 export const dayMin=ds=>Object.values(chk(ds)).reduce((a,b)=>a+b,0)+(S.extra[ds]||0);
 export function totalMin(){let t=0;for(const d in S.chk)t+=Object.values(S.chk[d]).reduce((a,b)=>a+b,0);for(const d in S.extra)t+=S.extra[d];return t}
-export function streak(){let n=0,o=0;const t=learnDay();if(dayMin(t)<20)o=-1;while(dayMin(addD(t,o))>=20){n++;o--}return n}
 export function projected(to){const k='pj'+to;if(k in memo)return memo[k];const t=learnDay();let m=totalMin()+Math.max(0,periods(t).reduce((a,p)=>a+p.min,0)-dayMin(t));for(let d=addD(t,1),i=0;d<to&&i<800;d=addD(d,1),i++)m+=periods(d).reduce((a,p)=>a+p.min,0);return memo[k]=m}

@@ -28,4 +28,7 @@ console.log('課文生詞對到詞庫',hit,'/',tot,'；另加',Object.keys(extra
 // 單字記法：詞卡用。首次出現的課為準
 const hooks={};lessons.forEach(l=>{const f=D+'memo/'+l.id+'.json';if(!fs.existsSync(f))return;const m=J(f),d=J(D+'lessons/'+l.id+'.json'),by={};m.groups.forEach(g=>g.w.forEach(x=>by[x[0]]=x[1]));
   d.vocab.forEach(([j])=>{const w=plain(j).trim(),r=kana(j).trim(),id=bySurf[w+'|'+r]||'l:'+w+':'+r;if(by[w])hooks[id]??=by[w]})});
+// 連載：series.json＝集數清單＋詞；詞庫或課文已有的詞用原來的卡，沒有的才新增
+const SD=D+'series/',eps=fs.readdirSync(SD).filter(x=>/^e-.*\.json$/.test(x)).map(x=>J(SD+x)).sort((a,b)=>a.no-b.no).map(d=>{const x={};const v=d.words.map(([j,zh,h])=>{const w=plain(j),r=kana(j),id=bySurf[w+'|'+r]||'l:'+w+':'+r;if(!bySurf[w+'|'+r]&&!extra[id])x[id]=[w,w===r?'':r,zh];hooks[id]??=h;return id});return{id:d.id,no:d.no,t:d.t,zh:d.zh,intro:d.intro,v,x}});
+W('series.json',{eps,next:J(SD+'next.json')});
 W('hooks.json',hooks);console.log('有記法的詞',Object.keys(hooks).length);

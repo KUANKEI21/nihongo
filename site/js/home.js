@@ -1,13 +1,15 @@
 // 今天、進度、設定
 import{$,$$,esc,dlabel,hm,hrs,WD,addD,diffD,wd,pd,toast,confirmBox,fmt,toM}from'./util.js';
-import*as C from'./core.js';import{dueList,newPool,ALL,WORDS,GRAMS,loadVocab}from'./cards.js';import{KANA}from'./kana.js';import{hasTTS}from'./audio.js';import{art,stopOf,roadBar}from'./road.js';import{journey,centre}from'./map.js';
+import*as C from'./core.js';import{dueList,held,daysLeft,newPool,ALL,WORDS,GRAMS,loadVocab}from'./cards.js';import{KANA}from'./kana.js';import{hasTTS}from'./audio.js';import{art,stopOf,roadBar}from'./road.js';import{journey,centre}from'./map.js';import{teaser}from'./series.js';
 const S=()=>C.S;
 const TAG={srs:['複習','#d23f29'],input:['新課','#1f3a66'],practice:['練習','#2f5591'],write:['寫・說','#6a4a2a'],listen:['聽','#1e7a78'],read:['讀','#5b3f8c'],immerse:['浸泡','#9a6b00'],exam:['考試','#1b1612']};
+const gapText=g=>g.length===1?`${dlabel(g[0])}`:`${dlabel(g[0])}至 ${dlabel(g[g.length-1])}，${g.length} 個上課日`;
+const late3=()=>{const f=C.finishDate(['kana','base','n3']);return f?f>C.S.set.exN3?'':f<C.prep3()?`照這樣走，N3 課程 ${dlabel(f)}上完，趕得及考前衝刺。`:`照這樣走，N3 課程 ${dlabel(f)}才上完，考前衝刺會被佔用。`:''};
 export function today(el){let{ds,rel}=C.ctx();const pre=ds<S().set.start;if(pre){ds=S().set.start;rel=-1}
   const F=C.frame(ds),d=C.chk(ds),s=C.stage(ds),t=C.today(),mode=C.modeOf(ds),u=s.u,dm=C.dayMin(ds),pm=F.ps.reduce((a,p)=>a+p.min,0);
   const inB=F.busy.find(b=>rel>=b.s&&rel<b.e),cur=F.placed.find(p=>rel>=p.s&&rel<p.e),nx=F.placed.find(p=>p.s>rel&&!d[p.k])||F.placed.find(p=>!d[p.k]);
   const d3=diffD(t,S().set.exN3),d2=diffD(t,S().set.exN2),b=C.behind(),np=newPool(),due=dueList().length,tot=C.totalMin();
-  const focus=cur&&!d[cur.k]?cur:nx;
+  const focus=cur&&!d[cur.k]?cur:nx,at0=C.attend(),hold=held().size;
   let now;if(pre)now=`<small>課程 ${dlabel(ds)} 開始</small><b>下面是第一天的預覽</b>`;else if(inB)now=`<small>${hm(inB.s)}–${hm(inB.e)}</small><b>忙碌時段</b><p>專心做你的事，${hm(inB.e+10)} 再回來上課。</p>`;
   else if(focus)now=`<small>${cur===focus?'現在這一節':'下一節'}・${hm(focus.s)}–${hm(focus.e)}</small><b>${esc(focus.t)}</b><p>${esc(focus.d)}</p>${focus.href?`<a class="btn pri" href="${focus.href}">開始上課</a>`:`<button class="pri" data-ck="${focus.k}">完成了</button>`}`;
   else now=`<small>今天</small><b>${F.placed.length?'全部完成，辛苦了':'今天沒有課'}</b><p>${C.nextUnit()&&F.placed.length?`還有力氣的話，可以提早上：<a href="${C.unitHref(C.nextUnit())}">${esc(C.unitName(C.nextUnit()))}</a>`:'好好休息。'}</p>`;
@@ -16,20 +18,20 @@ export function today(el){let{ds,rel}=C.ctx();const pre=ds<S().set.start;if(pre)
   const left=F.placed.filter(p=>!d[p.k]).length;
   el.innerHTML=`<section class="stage"><div class="view">${sc(wide?'wide':'tall')}</div><div class="say"><p class="where">${at.n}<span>${at.se}・${dlabel(ds)}</span></p><p class="kk">${N.k}</p><h1>${esc(N.t)}</h1><p class="dd">${esc(N.d)}</p>${N.h?`<a class="btn pri big1" href="${N.h}">${N.l||'開始這一節'}</a>`:N.c?`<button class="pri big1" data-ck="${N.c}">完成了</button>`:''}</div></section>
   ${roadBar(u||nu)}
-  <div class="wrap two">${b>0?`<div class="note warn all">比原定進度落後 ${b} 課。週六、週日會自動排補課，照做就追得回來；臨時有事可以選「忙碌」或「請假」，課程會順延。</div>`:''}
+  <div class="wrap two">${at0.gap.length?`<div class="note all"><b>歡迎回來。</b>${gapText(at0.gap)}記為缺席，課程由你停下的地方繼續。${late3()}${hold?`積下的複習分大約 ${daysLeft()} 天還，今天先做最容易忘的。`:''}</div>`:''}${b>0?`<div class="note warn all">要補 ${b} 課才趕得及考試。週六、週日會自動排補課，照做就追得回來；臨時有事可以選「忙碌」或「請假」，課程會順延。</div>`:''}
   <section><div class="hd"><h2>今天要走的</h2><span class="mute">${left?`還有 ${left} 節`:'全部走完'}・${hrs(dm)}／${hrs(pm)} 小時</span></div>
   <ol class="day">${F.placed.map(p=>`<li class="${d[p.k]?'dn':''}${p===focus?' cur':''}"><time>${hm(p.s)}</time><a ${p.href?`href="${p.href}"`:''}><b>${esc(p.t)}</b><span>${TAG[p.tag][0]}・${p.min} 分</span></a><button class="ck" data-ck="${p.k}" aria-pressed="${!!d[p.k]}" aria-label="完成 ${esc(p.t)}">✓</button></li>`).join('')}</ol>
   ${s.ph==='exam'?F.ps.map(p=>`<div class="note">${esc(p.t)}：${esc(p.d)}</div>`).join(''):''}${F.miss.length?`<div class="note warn">今天空檔不夠，排不進：${F.miss.map(p=>esc(p.t)).join('、')}</div>`:''}</section>
   <aside><h2>今天走多快</h2><div class="seg" role="group" aria-label="今天的強度">${[['full','正常'],['busy','忙碌'],['min','最低']].map(([k,n])=>`<button data-mode="${k}" aria-pressed="${mode===k&&!C.isOff(ds)}">${n}</button>`).join('')}<button data-off aria-pressed="${C.isOff(ds)}">請假</button></div>
-  <p class="cd"><b>${Math.max(0,d2)}</b> 天後考 N2${d3>=0?`，<b>${d3}</b> 天後考 N3`:''}。</p><p class="cd">已走 <b>${Math.floor(tot/60)}</b> 小時，連續 <b>${C.streak()}</b> 天。</p>
-  <a class="due" href="#review"><b>${due+np.k.length+np.w.length}</b><span>張複習卡在等你<br><small>到期 ${due}・新卡 ${np.k.length+np.w.length}</small></span></a>
+  <p class="cd"><b>${Math.max(0,d2)}</b> 天後考 N2${d3>=0?`，<b>${d3}</b> 天後考 N3`:''}。</p><p class="cd">已走 <b>${Math.floor(tot/60)}</b> 小時，出席 <b>${at0.came}</b> 天${at0.miss?`，缺席 <b>${at0.miss}</b> 天`:''}${at0.off?`，請假 <b>${at0.off}</b> 天`:''}。</p>
+  <a class="due" href="#review"><b>${due+np.k.length+np.w.length}</b><span>張複習卡在等你<br><small>到期 ${due}・新卡 ${np.k.length+np.w.length}${hold?`・另外 ${hold} 張留到之後`:''}</small></span></a>${teaser()}
   <details class="sm"><summary>課表外多學了</summary><div class="row"><button data-ex="15">＋15 分</button><button data-ex="30">＋30 分</button><button data-ex="-15">－15 分</button>${S().extra[ds]?'已記 '+S().extra[ds]+' 分':''}</div></details></aside></div>`;
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ck){const c=S().chk[ds]||(S().chk[ds]={}),p=F.ps.find(x=>x.k===b.dataset.ck);c[p.k]?delete c[p.k]:c[p.k]=p.min}else if(b.dataset.mode){S().mode[ds]=b.dataset.mode;delete S().off[ds]}else if(b.dataset.off!=null){C.isOff(ds)?delete S().off[ds]:S().off[ds]=1}else if(b.dataset.ex)S().extra[ds]=Math.max(0,(S().extra[ds]||0)+ +b.dataset.ex);else return;C.save();today(el)}}
 
 /* ---------- 進度 ---------- */
 const lastSafe=(lv)=>S().papers.filter(p=>p.lv===lv&&p.full).slice(-1)[0];
 function miles(){const segD=(f)=>C.UNITS.filter(f),pc=a=>a.length?Math.floor(a.filter(u=>C.done(u.id)).length/a.length*100):0;const cp=(f,m)=>{const A=ALL().filter(f);return A.length?Math.floor(A.filter(c=>(S().cards[c.id]?.s||0)>=m).length/A.length*100):0};
-  const plan=ids=>{let n=C.UNITS.findIndex(u=>u.id===ids)+1,d=S().set.start;for(let i=0;i<900;i++,d=addD(d,1)){const teach=!(d>=C.prep3()&&d<=S().set.exN3)&&d<C.prep2();if(S().set.study.includes(wd(d))&&teach&&--n<=0)return d}return d};
+  const plan=ids=>{let n=C.UNITS.findIndex(u=>u.id===ids)+1,d=S().set.start;for(let i=0;i<900;i++,d=addD(d,1)){const teach=!(d>=C.prep3()&&d<=S().set.exN3)&&d<C.prep2();if(S().set.study.includes(wd(d))&&teach&&!C.isOff(d)&&!C.absent(d)&&--n<=0)return d}return d};
   const pa=(lv,since)=>{const p=lastSafe(lv);const ok=p&&(!since||p.d>=since);return[{t:`最近一次完整 ${lv} 模擬試卷：三科平均`,v:ok?p.avg:0,g:70},{t:`最弱一科`,v:ok?p.min:0,g:60}]};
   return[{n:'兩套假名會讀會寫',d:plan('K6'),c:[{t:'假名卡學過',v:cp(c=>c.kind==='kana',1),g:100},{t:'平假名連續答對 2 次',v:cp(c=>c.t==='h',2),g:90}]},
   {n:'N5 24 課完成',d:plan('n5-24'),c:[{t:'N5 課文',v:pc(segD(u=>u.lv==='N5'&&u.k==='les')),g:100},{t:'N5 文法卡熟悉（間隔一週以上）',v:cp(c=>c.kind==='gram'&&c.lv==='N5',4),g:60},...pa('N5')]},
@@ -40,7 +42,7 @@ function miles(){const segD=(f)=>C.UNITS.filter(f),pc=a=>a.length?Math.floor(a.f
   {n:'N2 模擬達標',d:addD(S().set.exN2,-3),c:pa('N2',C.prep2())},{n:'JLPT N2 考試',d:S().set.exN2,x:1,c:[]}].map(m=>({...m,ok:!m.x&&m.c.every(x=>x.v>=x.g)}))}
 export function stats(el){const t=C.today(),A=ALL(),set=S().set;let w7=0,act=0;for(let i=0;i<7;i++){w7+=C.dayMin(addD(t,-i));act+=S().act[addD(t,-i)]||0}
   const M=miles();let ci=M.findIndex(m=>!m.ok&&!(m.x&&m.d<t));const f3=C.finishDate(['kana','base','n3']),f2=C.finishDate(['kana','base','n3','n2']);
-  let s=t;while(wd(s)!==1)s=addD(s,-1);s=addD(s,-25*7);let heat='';for(let i=0;i<182;i++){const d=addD(s,i),m=C.dayMin(d);heat+=d>t?'<i class="f"></i>':`<i class="l${m>=240?4:m>=150?3:m>=60?2:m>0?1:0}" title="${d}：${hrs(m)} 小時"></i>`}
+  let s=t;while(wd(s)!==1)s=addD(s,-1);s=addD(s,-25*7);let heat='';for(let i=0;i<182;i++){const d=addD(s,i),m=C.dayMin(d);heat+=d>t?'<i class="f"></i>':`<i class="l${m>=240?4:m>=150?3:m>=60?2:m>0?1:0}" title="${d}：${C.absent(d)?'缺席':hrs(m)+' 小時'}"${C.absent(d)?' data-ab':''}></i>`}
   const bk=[['未學',A.filter(c=>!S().cards[c.id]).length,'var(--card2)'],['學習中',0,'#f3b8ad'],['熟悉',0,'#e8826f'],['精通',0,'#d23f29'],['牢記',0,'#8f2414']];A.forEach(c=>{const x=S().cards[c.id];if(x)bk[x.s<=3?1:x.s<=5?2:x.s<=7?3:4][1]++});const sm=A.length||1;
   const q=Object.entries(S().qs),sec={g:[0,0],r:[0,0],l:[0,0]};q.forEach(([id,x])=>{const k=(id.match(/#([grl])/)||[])[1];if(k){sec[k][0]+=x.ok;sec[k][1]+=x.n}});
   const nu=C.nextUnit(),J=journey(M),n=C.UNITS.filter(u=>C.done(u.id)).length,left=C.UNITS.length-n;
@@ -49,7 +51,7 @@ export function stats(el){const t=C.today(),A=ALL(),set=S().set;let w7=0,act=0;f
   <div class="note">${f3&&f3!=='—'?`照現在的速度，N3 課程 <b>${dlabel(f3)}</b> 上完（衝刺從 ${dlabel(C.prep3())} 開始）${f3>C.prep3()?'，<b class="noc">來不及</b>：需要週末補課':'，時間足夠'}。`:'N3 課程已上完。'}${f2&&f2!=='—'?` 全部 135 課 <b>${dlabel(f2)}</b> 上完。`:''}</div>
   <h2>里程碑</h2>${M.map((m,i)=>{const st=m.x?(m.d<t?'已考':'考試'):m.ok?'達成':m.d<t?'落後':i===ci?'進行中':'未開始';return`<div class="ms${i===ci?' cur':''}"><div class="md"><b>M${i+1}</b>${dlabel(m.d)}</div><div><b>${m.n}</b> <span class="chip st-${st}">${st}</span>${m.c.map(x=>`<div class="cr"><span>${x.t}</span><span class="pbar"><i class="${x.v>=x.g?'g':''}" style="width:${Math.min(100,x.v/x.g*100)}%"></i></span><em>${x.v}% / ${x.g}%</em></div>`).join('')}</div></div>`}).join('')}
   <h2>各科正確率</h2><div class="tiles w">${[['g','文法'],['r','讀解'],['l','聽解']].map(([k,n])=>`<div class="tile"><b>${sec[k][1]?Math.round(sec[k][0]/sec[k][1]*100)+'%':'—'}</b><span>${n}（${sec[k][1]} 次）</span></div>`).join('')}</div>
-  <h2>學習日曆</h2><div class="heat">${heat}</div><h2>記憶卡</h2><div class="stack">${bk.map(b=>`<i style="width:${b[1]/sm*100}%;background:${b[2]}"></i>`).join('')}</div><div class="keys">${bk.map(b=>`<span style="--c:${b[2]}">${b[0]} ${b[1]}</span>`).join('')}</div></div>`;centre(J.x)}
+  <h2>學習日曆</h2><p>${(a=>`出席 ${a.came} 天，缺席 ${a.miss} 天，請假 ${a.off} 天。`)(C.attend())}<span class="mute">空心格是缺席：沒打開過的上課日，不算答錯。</span></p><div class="heat">${heat}</div><h2>記憶卡</h2><div class="stack">${bk.map(b=>`<i style="width:${b[1]/sm*100}%;background:${b[2]}"></i>`).join('')}</div><div class="keys">${bk.map(b=>`<span style="--c:${b[2]}">${b[0]} ${b[1]}</span>`).join('')}</div></div>`;centre(J.x)}
 
 /* ---------- 設定 ---------- */
 export function setup(el){const s=S().set,mb=Math.round(JSON.stringify(S()).length/1024);
