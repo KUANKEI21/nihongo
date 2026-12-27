@@ -1,5 +1,5 @@
 // 由各內容檔產生 index.json 與 pool-*.json。node build.mjs
-import fs from'fs';import path from'path';import{conj,klass}from'../site/js/conj.js';
+import fs from'fs';import path from'path';import{conj,klass}from'../site/js/conj.js';import{LEX}from'../site/js/vn-ch1.js';
 const T=path.dirname(new URL(import.meta.url).pathname),D=T+'/../site/data/';
 const J=f=>JSON.parse(fs.readFileSync(f,'utf8')),W=(f,o)=>{fs.writeFileSync(D+f,JSON.stringify(o));console.log(f,Math.round(fs.statSync(D+f).size/1024)+'KB')};
 const RB=/\{([^{}|]+)\|([^{}|]+)\}/g,plain=s=>s.replace(RB,'$1'),kana=s=>s.replace(RB,'$2');
@@ -31,4 +31,6 @@ const hooks={};lessons.forEach(l=>{const f=D+'memo/'+l.id+'.json';if(!fs.existsS
 // 連載：series.json＝集數清單＋詞；詞庫或課文已有的詞用原來的卡，沒有的才新增
 const SD=D+'series/',eps=fs.readdirSync(SD).filter(x=>/^e-.*\.json$/.test(x)).map(x=>J(SD+x)).sort((a,b)=>a.no-b.no).map(d=>{const x={};const v=d.words.map(([j,zh,h])=>{const w=plain(j),r=kana(j),id=bySurf[w+'|'+r]||'l:'+w+':'+r;if(!bySurf[w+'|'+r]&&!extra[id])x[id]=[w,w===r?'':r,zh];hooks[id]??=h;return id});return{id:d.id,no:d.no,t:d.t,zh:d.zh,intro:d.intro,v,x}});
 W('series.json',{eps,next:J(SD+'next.json')});
+// 遊戲：vn.json＝學的字對到哪張卡；沒有現成卡的才新增
+{const ids={},x={};for(const[k,{card:c}]of Object.entries(LEX)){if(!c)continue;const w=plain(c[0]),r=kana(c[0]),id=bySurf[w+'|'+r]||'l:'+w+':'+r;ids[k]=id;if(!bySurf[w+'|'+r]&&!extra[id])x[id]=[w,w===r?'':r,c[1]];hooks[id]??=c[2]}W('vn.json',{ids,x})}
 W('hooks.json',hooks);console.log('有記法的詞',Object.keys(hooks).length);

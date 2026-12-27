@@ -8,6 +8,7 @@ export async function loadVocab(){const v=await load('vocab');const order={N5:0,
   WORDS=v.map(([lv,w,r,pos,m,ex,exm,org,pt])=>({id:'v:'+w+':'+r,kind:'word',lv,w,r,pos,m,ex,exm,org,pt}));
   for(const[id,x]of Object.entries(IX.extra))WORDS.push({id,kind:'word',lv:x[0],w:x[1],r:x[2],m:x[3],pos:x[4],les:x[5]});
   for(const e of IX.series?.eps||[])for(const[id,x]of Object.entries(e.x||{}))if(!WORDS.some(c=>c.id===id))WORDS.push({id,kind:'word',lv:'',w:x[0],r:x[1],m:x[2],pos:'',ep:e.id});  // 連載帶來的新詞
+  for(const[id,x]of Object.entries(IX.vn?.x||{}))if(!WORDS.some(c=>c.id===id))WORDS.push({id,kind:'word',lv:'',w:x[0],r:x[1],m:x[2],pos:'',ep:'vn'});  // 遊戲帶來的新詞
   WORDS.forEach((c,i)=>{c.i=i;WM[c.id]=c});vocabReady=true;addCustom()}
 export function addCustom(){WORDS=WORDS.filter(c=>c.kind!=='word'||!c.mine);S.custom.forEach(c=>{const x={kind:'word',mine:1,lv:'',pos:'',...c};WORDS.push(x);WM[x.id]=x})}
 export const word=id=>WM[id];
@@ -36,7 +37,7 @@ export const wordsOpen=()=>done('K4')||Object.keys(S.units).some(u=>/^n\d-/.test
 export function newPool(){const owe=held().size>0||over().length>STEP,pile=owe||dueList().length>PILE,left=pile?0:Math.max(0,S.set.cap-newWords());
   const k=KANA.filter(c=>!CARD(c.id)&&kanaOpen(c));let w=[];
   if(vocabReady&&left&&wordsOpen()){const seen=new Set();const push=c=>{if(c&&!CARD(c.id)&&!seen.has(c.id)){seen.add(c.id);w.push(c)}};
-    S.custom.forEach(c=>push(WM[c.id]));(IX.series?.eps||[]).forEach(e=>{if(S.reads[e.id])e.v.forEach(i=>push(WM[i]))});IX.lessons.forEach(l=>{if(done(l.id)||(S.les[l.id]?.st||[]).includes(3))l.v.forEach(i=>push(WM[i]))});
+    S.custom.forEach(c=>push(WM[c.id]));Object.keys(S.vn.w).forEach(i=>push(WM[i]));(IX.series?.eps||[]).forEach(e=>{if(S.reads[e.id])e.v.forEach(i=>push(WM[i]))});IX.lessons.forEach(l=>{if(done(l.id)||(S.les[l.id]?.st||[]).includes(3))l.v.forEach(i=>push(WM[i]))});
     if(w.length<left)for(const c of WORDS){if(w.length>=left)break;if(!c.les&&!c.ep)push(c)}w=w.slice(0,left)}
   return{k,w,pile,owe,left}}
 export function addGram(lid){const t=addD(today(),1);L[lid].g.forEach(g=>{const id=gid(g[0]);if(!S.cards[id])S.cards[id]={s:1,n:0,d:t,f:today()}})}

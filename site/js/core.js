@@ -2,7 +2,7 @@
 import{$,fmt,pd,addD,diffD,wd,toM,load,toast,dlabel}from'./util.js';
 import{KANA}from'./kana.js';import{DAYS}from'./kanastory.js';
 export let IX=null;export const L={};           // index.json 與課程表
-export async function loadIndex(){const[ix,se]=await Promise.all([load('index'),load('series').catch(()=>null)]);IX=ix;IX.series=se;IX.lessons.forEach(l=>L[l.id]=l);buildUnits();return IX}
+export async function loadIndex(){const[ix,se,vn]=await Promise.all([load('index'),load('series').catch(()=>null),load('vn').catch(()=>null)]);IX=ix;IX.series=se;IX.vn=vn;IX.lessons.forEach(l=>L[l.id]=l);buildUnits();return IX}
 
 /* ---------- 狀態 ---------- */
 const LK='nihongo-1';
@@ -10,25 +10,33 @@ const nthSun=(y,m)=>{const d=new Date(y,m,1);d.setDate(1+(7-d.getDay())%7);retur
 export const jlptDate=(y,m)=>nthSun(y,m-1);      // 7 月、12 月第一個星期日
 export const today=()=>fmt(new Date());
 const startDay=()=>{const n=new Date();return n.getHours()<4?addD(today(),-1):today()};
-const defSet=()=>({start:startDay(),wake:'09:00',sleep:'01:00',busy:[],busyDays:[1,2,3,4,5],focus:60,shift:0,study:[1,2,3,4,5],cap:30,furi:1,rate:1,exN3:'2027-07-04',exN2:'2027-12-05'});
-export const fresh=()=>({v:1,set:defSet(),cards:{},units:{},les:{},chk:{},extra:{},act:{},mode:{},off:{},tests:{},qs:{},papers:[],reads:{},memo:{},essays:{},custom:[],del:[],upd:0});
-export let S=fresh();
+const defSet=()=>({start:startDay(),wake:'09:00',sleep:'01:00',busy:[],busyDays:[1,2,3,4,5],focus:60,shift:0,study:[1,2,3,4,5],cap:30,furi:1,rate:1,exN3:'2027-07-04',exN2:'2027-12-05',exam:0,pace:'easy'});
+const FAR='9000-01-01';   // 沒報名考試：沒有考期，不倒數、不追趕。舊有的考期設定仍留在 set 裡，不刪
+export const X3=()=>S.set.exam?S.set.exN3:FAR,X2=()=>S.set.exam?S.set.exN2:FAR;export const PACES=['easy','busy','full','min'];
+export const fresh=()=>({v:1,set:defSet(),cards:{},units:{},les:{},chk:{},extra:{},act:{},mode:{},off:{},tests:{},qs:{},papers:[],reads:{},memo:{},essays:{},custom:[],del:[],vn:cleanVn({}),upd:0});
+export let S;
 let bad=false,onSaved=[];
 // 外來資料（設定連結、備份、雲端）一律驗證格式
 const isT=x=>/^\d{2}:\d{2}$/.test(x),isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x),days=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(n=>n>=0&&n<=6))]:null;
-export function cleanSet(x){const d=defSet(),o={...d};x=x&&typeof x==='object'?x:{};for(const k of['start','exN3','exN2'])if(isD(x[k]))o[k]=x[k];for(const k of['wake','sleep'])if(isT(x[k]))o[k]=x[k];for(const k of['focus','shift','cap','furi','rate'])if(Number.isFinite(+x[k]))o[k]=+x[k];o.at=Number.isFinite(+x.at)?+x.at:0;if(Array.isArray(x.busy))o.busy=x.busy.filter(isT).slice(0,12);for(const k of['busyDays','study'])o[k]=days(x[k])||d[k];if(!o.study.length)o.study=[1];return o}
+export function cleanSet(x){const d=defSet(),o={...d};x=x&&typeof x==='object'?x:{};for(const k of['start','exN3','exN2'])if(isD(x[k]))o[k]=x[k];for(const k of['wake','sleep'])if(isT(x[k]))o[k]=x[k];for(const k of['focus','shift','cap','furi','rate','exam'])if(Number.isFinite(+x[k]))o[k]=+x[k];if(PACES.includes(x.pace))o.pace=x.pace;o.at=Number.isFinite(+x.at)?+x.at:0;if(Array.isArray(x.busy))o.busy=x.busy.filter(isT).slice(0,12);for(const k of['busyDays','study'])o[k]=days(x[k])||d[k];if(!o.study.length)o.study=[1];return o}
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},str=(x,n=200)=>typeof x==='string'?x.slice(0,n):'',N=x=>Number.isFinite(+x)?+x:0;
 const mapO=(o,kr,f)=>{const r={};for(const[k,v]of Object.entries(obj(o)))if(kr.test(k)){const x=f(v);if(x!==undefined)r[k]=x}return r};
 const DK=/^\d{4}-\d{2}-\d{2}$/,LK2=/^n[2-5]-\d{2}$/,dt=v=>isD(v)?v:undefined,nv=v=>Number.isFinite(+v)?+v:undefined;
+/* 遊戲進度 */
+export const vnName=x=>str(x,12).replace(/[<>"'&]/g,'').trim();
+const FK=/^\w{1,12}$/,snapV=x=>{x=obj(x);if(!/^c\d$/.test(x.c)||!FK.test(x.n))return null;const ls=(a,n)=>(Array.isArray(a)?a:[]).filter(v=>FK.test(v)).slice(0,n);return{c:x.c,n:x.n,i:Math.max(0,N(x.i)|0),f:mapO(x.f,FK,v=>typeof v==='number'?v:FK.test(v)?v:v===''?'':undefined),a:mapO(x.a,FK,nv),k:ls(x.k,99),u:ls(x.u,99),q:N(x.q),bg:FK.test(x.bg)?x.bg:'desk',ch:Array.isArray(x.ch)&&FK.test(x.ch[0])?[x.ch[0],FK.test(x.ch[1])?x.ch[1]:'n']:null,at:N(x.at),d:isD(x.d)?x.d:today()}};
+export function cleanVn(x){x=obj(x);const o=obj(x.opt),pk=(k,a,d)=>a.includes(o[k])?o[k]:d,sl=Array.isArray(x.slots)?x.slots:[];return{at:N(x.at),name:vnName(x.name),cur:x.cur?snapV(x.cur):null,slots:[0,1,2].map(i=>sl[i]?snapV(sl[i]):null),w:mapO(x.w,/^[^<>"'&]{1,80}$/,dt),done:mapO(x.done,/^c\d$/,dt),r:mapO(x.r,FK,v=>v?1:undefined),opt:{ro:pk('ro',['0','1','2'],'1'),au:pk('au',['0','1'],'1'),sp:pk('sp',['0','1'],'1')}}}
+S=fresh();
 export const norm=r=>{r=obj(r);const s=fresh();s.set=cleanSet(r.set);s.upd=N(r.upd);if(r.resetAt)s.resetAt=N(r.resetAt);
   s.cards=mapO(r.cards,/^[^<>"'&]{1,80}$/,c=>c&&isD(c.d)?{s:N(c.s),n:N(c.n),...(c.l?{l:N(c.l)}:{}),...(/^(?:[0-9a-z]{2}[0-3])+$/.test(c.h)?{h:c.h.slice(-180)}:{}),d:c.d,f:isD(c.f)?c.f:c.d}:undefined);
   s.qs=mapO(r.qs,/^[^<>"'&]{1,80}$/,x=>x&&typeof x==='object'?{n:N(x.n),ok:N(x.ok),w:N(x.w),c:N(x.c),d:isD(x.d)?x.d:''}:undefined);
   s.memo=mapO(r.memo,/^[^<>"'&]{1,80}$/,v=>str(v,60)||undefined);s.units=mapO(r.units,/^[\w-]{1,20}$/,dt);s.reads=mapO(r.reads,/^[\w-]{1,40}$/,dt);for(const k of['extra','act','tests'])s[k]=mapO(r[k],DK,nv);
-  s.mode=mapO(r.mode,DK,v=>['full','busy','min'].includes(v)?v:undefined);s.off=mapO(r.off,DK,v=>v?1:undefined);s.chk=mapO(r.chk,DK,m=>mapO(m,/^\w{1,6}$/,nv));
+  s.mode=mapO(r.mode,DK,v=>PACES.includes(v)?v:undefined);s.off=mapO(r.off,DK,v=>v?1:undefined);s.chk=mapO(r.chk,DK,m=>mapO(m,/^\w{1,6}$/,nv));
   s.les=mapO(r.les,/^(n[2-5]-\d{2}|K[1-6])$/,l=>{l=obj(l);const o={st:Array.isArray(l.st)?[...new Set(l.st.map(N).filter(n=>n>=0&&n<13))]:[]};if(l.best)o.best=N(l.best);if(isD(l.d))o.d=l.d;return o});
   s.essays=mapO(r.essays,LK2,e=>{e=obj(e);return{t:str(e.t,4000),at:N(e.at),c:Array.isArray(e.c)?e.c.map(N):[]}});
   s.custom=(Array.isArray(r.custom)?r.custom:[]).filter(c=>c&&/^c\w+$/.test(c.id)).map(c=>({id:c.id,w:str(c.w,60),r:str(c.r,60),m:str(c.m)}));s.del=(Array.isArray(r.del)?r.del:[]).filter(x=>/^\w{1,30}$/.test(x)).slice(-2000);
   s.papers=(Array.isArray(r.papers)?r.papers:[]).filter(p=>p&&/^n[2-5]-\d$/.test(p.id)&&isD(p.d)).map(p=>({id:p.id,lv:p.id.slice(0,2).toUpperCase(),d:p.d,at:N(p.at),k:N(p.k),r:N(p.r),l:N(p.l),avg:N(p.avg),min:N(p.min),full:p.full?1:0,safe:!!p.safe,...(p.a?{a:mapO(p.a,/^[vgrl]\d{1,3}$/,nv)}:{})}));
+  s.vn=cleanVn(r.vn);
   if(Array.isArray(r.conj))s.conj=r.conj.filter(x=>/^[\u3040-\u9fff：]{1,10}$/.test(x));return s};
 try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r)S=norm(r)}catch(e){}
 export const isNew=()=>!S.upd;
@@ -49,6 +57,7 @@ export function merge(a,bRaw){const b=norm(fromOld(JSON.parse(JSON.stringify(bRa
   for(const k of['extra','act','tests'])pick(k,(x,y)=>x>y);pick('reads',(x,y)=>x<y);pick('mode',()=>(a.upd||0)>=(b.upd||0));pick('off',()=>true);pick('memo',()=>(a.upd||0)>=(b.upd||0));pick('essays',(x,y)=>(x.at||0)>(y.at||0));
   r.del=[...new Set([...(a.del||[]),...(b.del||[])])].slice(-2000);const dl=new Set(r.del),uni=(x,y,f)=>[...new Map([...(x||[]),...(y||[])].map(o=>[f(o),o])).values()];
   r.custom=uni(b.custom,a.custom,o=>o.id).filter(o=>!dl.has(o.id));r.papers=uni(b.papers,a.papers,o=>o.at||o.d+o.id).sort((x,y)=>(x.at||0)-(y.at||0)).slice(-80);
+  {const x=cleanVn(a.vn),y=r.vn,n=x.at>=y.at?x:y,m=n===x?y:x,early=k=>{for(const[i,d]of Object.entries(m[k]))if(!n[k][i]||d<n[k][i])n[k][i]=d};early('w');early('done');n.r={...m.r,...n.r};n.slots=n.slots.map((s,i)=>s||m.slots[i]);n.name=n.name||m.name;r.vn=n}
   r.upd=Math.max(a.upd||0,b.upd||0);return r}
 
 /* ---------- 選用同步：GitHub Gist（私人） ---------- */
@@ -92,7 +101,7 @@ export const done=id=>!!S.units[id];
 export function finishUnit(id){if(!S.units[id]){S.units[id]=learnDay();save()}}
 const PRE_N3=['kana','base','n3'];
 export const nextUnit=()=>UNITS.find(u=>!done(u.id));
-export const prep3=()=>addD(S.set.exN3,-20),prep2=()=>addD(S.set.exN2,-27);
+export const prep3=()=>addD(X3(),-20),prep2=()=>addD(X2(),-27);
 /* 凌晨還沒睡時，仍算前一天 */
 export function ctx(){const n=new Date(),nm=n.getHours()*60+n.getMinutes(),t=today();let w0=toM(S.set.wake),w1=toM(S.set.sleep);if(w1<=w0)w1+=1440;return nm+1440<w1?{ds:addD(t,-1),rel:nm+1440}:{ds:t,rel:nm}}
 export const learnDay=()=>ctx().ds;
@@ -100,13 +109,13 @@ export const isOff=ds=>!!S.off[ds];
 export const studyDay=ds=>S.set.study.includes(wd(ds))&&!isOff(ds);
 // 從今天起，把未完成的單元排到每個上課日（N2 課要等 N3 考完才開始）
 function plan(){if(memo.plan)return memo.plan;const t=learnDay(),o={},rest=UNITS.filter(u=>!done(u.id));let i=0,d=t<S.set.start?S.set.start:t;if(UNITS.some(x=>S.units[x.id]===d))d=addD(d,1);
-  for(let n=0;n<1200&&i<rest.length;n++,d=addD(d,1)){if(!studyDay(d)||!teach(d))continue;if(rest[i].seg==='n2'&&d<=S.set.exN3)continue;o[d]=rest[i++]}return memo.plan=o}
+  for(let n=0;n<1200&&i<rest.length;n++,d=addD(d,1)){if(!studyDay(d)||!teach(d))continue;if(S.set.exam&&rest[i].seg==='n2'&&d<=X3())continue;o[d]=rest[i++]}return memo.plan=o}
 export function unitFor(ds){return UNITS.find(x=>S.units[x.id]===ds)||(ds>=learnDay()?plan()[ds]:null)||null}
-const teach=d=>{if(d>S.set.exN2)return true;const{exN3,exN2}=S.set;return!(d>=prep3()&&d<=exN3)&&!(d>=prep2())};
-export function stage(ds){const{start,exN3,exN2}=S.set,w=wd(ds);if(ds<start)return{ph:'pre',w};if(ds===exN3)return{ph:'exam',lv:'N3',w};if(ds===exN2)return{ph:'exam',lv:'N2',w};if(ds>exN2)return{ph:'after',lv:'N2',w};
+const teach=d=>{if(d>X2())return true;const exN3=X3(),exN2=X2();return!(d>=prep3()&&d<=exN3)&&!(d>=prep2())};
+export function stage(ds){const start=S.set.start,exN3=X3(),exN2=X2(),w=wd(ds);if(ds<start)return{ph:'pre',w};if(ds===exN3)return{ph:'exam',lv:'N3',w};if(ds===exN2)return{ph:'exam',lv:'N2',w};if(ds>exN2)return{ph:'after',lv:'N2',w};
   if(ds>=prep2())return{ph:'prep',lv:'N2',w,wk:Math.floor(diffD(prep2(),ds)/7)+1};if(ds>=prep3()&&ds<exN3)return{ph:'prep',lv:'N3',w,wk:Math.floor(diffD(prep3(),ds)/7)+1};
-  const u=unitFor(ds)||(studyDay(ds)?null:nearUnit(ds));if(!u||ds>S.set.exN3&&!UNITS.some(x=>!done(x.id))&&!S.units[u.id])return{ph:'solid',lv:ds>exN3?'N2':'N3',w};
-  if(ds<exN3&&u.seg==='n2')return{ph:'solid',lv:'N3',w};
+  const u=unitFor(ds)||(studyDay(ds)?null:nearUnit(ds));if(!u||ds>X3()&&!UNITS.some(x=>!done(x.id))&&!S.units[u.id])return{ph:'solid',lv:ds>exN3||!S.set.exam?'N2':'N3',w};
+  if(S.set.exam&&ds<exN3&&u.seg==='n2')return{ph:'solid',lv:'N3',w};
   return{ph:u.seg==='kana'?'kana':u.seg==='base'?'base':u.seg==='n3'?'n3':'n2',lv:u.lv||'N5',u:studyDay(ds)?u:null,near:u,w}}
 function nearUnit(ds){for(let i=1;i<8;i++){const u=unitFor(addD(ds,-i));if(u)return u}return nextUnit()}
 /* 出席：上課日有做過任何事＝出席；沒開過＝缺席，不算答錯，課程順延。只由已有紀錄推算，不另存、不補寫 */
@@ -115,21 +124,26 @@ export const absent=ds=>ds>=S.set.start&&ds<learnDay()&&studyDay(ds)&&!came().ha
 export function attend(){const o={came:0,miss:0,off:0,gap:[]},c=came(),t=learnDay();for(let d=S.set.start;d<=t;d=addD(d,1)){if(isOff(d))o.off++;else if(c.has(d))o.came++;else if(absent(d))o.miss++}
   for(let d=addD(t,-1);d>=S.set.start&&!c.has(d);d=addD(d,-1))if(absent(d))o.gap.unshift(d);return o}   // gap＝今天之前連着的缺席日
 // 課程照目前排法，有幾課要拖到考試之後（真的趕不及的數目）
-function late(){const p=Object.entries(plan());return p.filter(([d,u])=>PRE_N3.includes(u.seg)&&d>S.set.exN3&&learnDay()<=S.set.exN3).length+p.filter(([d])=>d>S.set.exN2).length}
+function late(){const p=Object.entries(plan());return p.filter(([d,u])=>PRE_N3.includes(u.seg)&&d>X3()&&learnDay()<=X3()).length+p.filter(([d])=>d>X2()).length}
 // 要補幾課：缺席的日子用考前的空檔順延，順延不下的才要補
-export function behind(){return Math.max(lag()-attend().miss,late(),0)}
-function lag(){const t=learnDay(),x3=S.set.exN3,pre=UNITS.filter(u=>PRE_N3.includes(u.seg)).length;let a=0,b=0;for(let d=S.set.start;d<t;d=addD(d,1))if(studyDay(d)&&teach(d))d<=x3?a++:b++;
+export function behind(){if(!S.set.exam)return 0;return Math.max(lag()-attend().miss,late(),0)}
+function lag(){const t=learnDay(),x3=X3(),pre=UNITS.filter(u=>PRE_N3.includes(u.seg)).length;let a=0,b=0;for(let d=S.set.start;d<t;d=addD(d,1))if(studyDay(d)&&teach(d))d<=x3?a++:b++;
   return Math.min(a,pre)+Math.min(b,UNITS.length-pre)-UNITS.filter(u=>S.units[u.id]&&S.units[u.id]<t).length}
 // 照目前進度，某段課程預計哪天上完
 export function finishDate(segs){const l=Object.entries(plan()).filter(([d,u])=>segs.includes(u.seg));return l.length?l[l.length-1][0]:null}
+/* 照實際速度估：由上完的課推算，紀錄未夠就回傳 null。回傳某級課文大約哪段時間上完 */
+export const NEED={d:21,n:8};
+export function reach(lv){const t=learnDay(),ls=UNITS.filter(u=>u.k==='les'),all=ls.filter(u=>S.units[u.id]).map(u=>S.units[u.id]).sort(),rest=ls.filter(u=>!S.units[u.id]&&(lv==='N2'||u.lv!=='N2')).length;if(!rest)return{done:1};
+  const span=all.length?diffD(all[0],t)+1:0;if(all.length<NEED.n||span<NEED.d)return null;const win=Math.min(56,span),k=all.filter(d=>diffD(d,t)<win).length;if(k<4)return null;
+  const r=k/win,e=.9/Math.sqrt(k),at=v=>addD(t,Math.round(rest/v)),far=v=>rest/v>3650;return far(r*(1-e))?null:{a:at(r*(1+e)),b:at(r*(1-e)),k,win}}
 export const PH={kana:['假名集中','#d23f29','6 天連載故事，學會兩套假名。每個字都是故事裡的一件東西，之後的教材不再用羅馬拼音。'],base:['初級（N5・N4）','#1f3a66','54 課：每課有寓言、會話、4 個文法、聽力、閱讀、跟讀、作文和小測。'],n3:['N3 課程','#1e7a78','36 課，每 4 課一次複習課；多讀故事和題庫穿插進行。'],prep:['考前衝刺','#b8860b','完整模擬試卷計時，其餘時間只做錯題和弱項。'],n2:['N2 課程','#5b3f8c','45 課：抽象議題、商務敬語、書面語。'],solid:['鞏固期','#2f5591','文法二刷、長篇閱讀、分科限時練習。'],after:['N1 之路','#1b1612','保持每天複習，開始讀原文小說。'],exam:['考試日','#1b1612',''],pre:['即將開學','#6b625a','']};
 
 /* ---------- 每日課表 ---------- */
 const P=(k,t,d,min,tag,href)=>({k,t,d,min,tag,href});
-export const modeOf=ds=>S.mode[ds]||'full';
+export const modeOf=ds=>S.mode[ds]||S.set.pace||'easy';
 // 模擬試卷排程
 export function paperPlan(){const k='pp';if(memo[k])return memo[k];const o={},a=prep3(),b=prep2(),sat=(d,n)=>{let x=d;while(wd(x)!==6)x=addD(x,1);return addD(x,7*n)},tue=(d,n)=>{let x=d;while(wd(x)!==2)x=addD(x,1);return addD(x,7*n)};
-  const e3=addD(S.set.exN3,-3),e2=addD(S.set.exN2,-3);[sat(a,0),tue(a,1),sat(a,1),tue(a,2)].forEach((d,i)=>{if(d<=e3)o[d]='n3-'+(i+1)});[sat(b,0),tue(b,1),sat(b,1),tue(b,2),sat(b,2)].forEach((d,i)=>{if(d<=e2)o[d]='n2-'+(i+1)});return memo[k]=o}
+  const e3=addD(X3(),-3),e2=addD(X2(),-3);[sat(a,0),tue(a,1),sat(a,1),tue(a,2)].forEach((d,i)=>{if(d<=e3)o[d]='n3-'+(i+1)});[sat(b,0),tue(b,1),sat(b,1),tue(b,2),sat(b,2)].forEach((d,i)=>{if(d<=e2)o[d]='n2-'+(i+1)});return memo[k]=o}
 const stories=lv=>IX.stories.filter(s=>s.lv===lv);
 export function nextStory(lv){const o=['N5','N4','N3','N2'];const i=o.indexOf(lv);for(const l of[lv,...o.slice(0,i).reverse()]){const s=stories(l).find(s=>!S.reads[s.id]);if(s)return s}return null}
 const nextPack=()=>IX.packs.find(p=>!S.reads[p.id]);
@@ -143,6 +157,9 @@ export function periods(ds){const s=stage(ds),w=s.w,m=modeOf(ds);if(s.ph==='pre'
   const story=st?P('p7',`多讀：${st.zh}`,`${st.lv} 故事・${st.kind}。不查字典先讀完一次，再聽一次。`,45,'read','#story/'+st.id):P('p7','多讀：重讀一篇故事','挑一篇看過的，這次只聽不看。',45,'read','#library');
   if(m==='min')return[{...srs,min:20},P('p5','聽力 15 分鐘','連播最近幾課的會話，聽懂就好。',15,'listen','#listen')];
   if(isOff(ds))return[{...srs,min:20,d:'今天請假：只清到期卡，課程順延。'}];
+  if(m==='easy'&&s.ph!=='prep'){const u=nextUnit(),vn=!S.vn.done.c1,o=[{...srs,min:15,d:kana?'先把今天的新假名答對。':'到期的卡答完就好。'}];
+    if(vn)o.push(P('vn','帆待町：第一章','玩多少都可以，會自動存檔。',20,'read','#town'));
+    if(studyDay(ds)&&u)o.push(P('p2',unitName(u),'做一兩步就好，不必一天上完；下次由停下的地方繼續。',30,'input',unitHref(u)));else if(!vn)o.push(P('im','看喜歡的日文作品','不做筆記，看著開心就好。',30,'immerse'));return o}
   if(w===0&&!S.set.study.includes(0)){const b=behind();return[srs,...(b>0&&!['prep','solid','after'].includes(s.ph)?[P('mk',`補課：${unitName(nextUnit())}`,`目前落後 ${b} 課，今天補一課就好。`,90,'input',unitHref(nextUnit()))]:[]),im('休息日：動漫或日劇','看喜歡的作品就好，不做筆記。')]}
   const pp=paperPlan()[ds]||(w===6?levelPaper():null);
   if(pp){const plv=pp.slice(0,2).toUpperCase();return[P('ex',`完整模擬試卷：${plv} 第 ${pp.slice(3)} 回`,`照考試時間分科計時，約 ${PLEN[plv]} 分鐘，中間不停。`,PLEN[plv],'exam','#exam/'+pp),srs,P('p5','對答案＋錯題分析','每題寫出錯的原因：不認識的詞、文法、沒時間、聽漏。',45,'practice','#exam'),im('輕鬆聽力','動漫或廣播，放鬆腦袋。')]}

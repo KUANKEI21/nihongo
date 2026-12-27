@@ -42,6 +42,6 @@ export async function page(el,id){const m=eps().find(e=>e.id===id);if(!m){locati
     else if(D.keep!=null){C.S.reads[id]=C.learnDay();C.save();keep();toast('收好了')}}}
 /* 貸本屋裡的一欄 */
 export function shelf(){const E=eps(),N=C.IX.series?.next||[],nx=nextEp();if(!E.length)return'';
-  return`<h2>連載：${NAME}</h2><p class="mute">每集一樣東西的來歷，哪些查實、哪些未有定論都寫明。看完收起幾個日文字，進平時的複習。</p><ol class="menu books">${E.map(e=>`<li class="${C.S.reads[e.id]?'dn':''}${nx===e?' cur':''}"><a href="#ep/${e.id}">${thumb(e.id,!!C.S.reads[e.id])}<span><small>第 ${e.no} 集${nx===e?'　未看':''}</small><b>${esc(e.zh)}</b><u>${esc(e.intro)}</u></span></a></li>`).join('')}</ol>${N.length?`<p class="mute">準備中：${N.map(esc).join('、')}</p>`:''}`}
+  return`<h2>鎮上的人說起的事</h2><p class="mute">每集一樣東西的來歷，哪些查實、哪些未有定論都寫明。看完收起幾個日文字，進平時的複習。</p><ol class="menu books">${E.map(e=>`<li class="${C.S.reads[e.id]?'dn':''}${nx===e?' cur':''}"><a href="#ep/${e.id}">${thumb(e.id,!!C.S.reads[e.id])}<span><small>第 ${e.no} 集${nx===e?'　未看':''}</small><b>${esc(e.zh)}</b><u>${esc(e.intro)}</u></span></a></li>`).join('')}</ol>${N.length?`<p class="mute">準備中：${N.map(esc).join('、')}</p>`:''}`}
 /* 今天頁的入口：有未看的一集才出現 */
 export function teaser(){const e=nextEp();return e?`<a class="ep-tea" href="#ep/${e.id}">${thumb(e.id)}<span><small>連載第 ${e.no} 集</small><b>${esc(e.zh)}</b></span></a>`:''}

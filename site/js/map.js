@@ -41,7 +41,7 @@ export function journey(M){const r=rnd(88),s0='<defs>'+G('mpS',[[0,'#79aebf'],[1
   // 題籤：地名、進度、預計到達
   const cnt=i=>{const a=U.filter(u=>SEG(u)===i);return a.filter(u=>C.done(u.id)).length+'／'+a.length},dm=d=>d?`${+d.slice(5,7)}/${+d.slice(8)}`:'';
   const lab=(x,y,n,a,b,on)=>{const w=Math.max(118,n.length*24+22,b?164:0);return`<g transform="translate(${x} ${y})">${R(3,4,w,58,'#000','opacity=".22" rx="3"')}${R(0,0,w,58,on?'#fff6df':'#f7eed6','rx="3"')}${R(0,0,7,58,on?'#d8432e':'#8a6a44')}${T(w/2+3,20,20,'#2a1d1a',n)}${T(w/2+3,43,15.5,'#6d4a30',a+(b?`　${b}`:''))}</g>`};
-  const c=nu?SEG(nu):5;s+=lab(24,540,'海邊旅館',cnt(0),'',c===0)+lab(326,436,'坡下商店街',cnt(1),c>0?'':dm(M[0].d)+' 到',c===1)+lab(560,752,'櫻花河堤',cnt(2),c>1?'':dm(M[1].d)+' 到',c===2)+lab(940,316,'雨中的車站',cnt(3),c>2?'':dm(M[2].d)+' 到',c===3)+lab(1376,676,'N3 考試',dm(C.S.set.exN3),'')+lab(1444,440,'山上溫泉街',cnt(4),'',c===4)+lab(1360,40,'N2 考試',dm(C.S.set.exN2),'');
+  const ex=C.S.set.exam,to=d=>ex?dm(d)+' 到':'';const c=nu?SEG(nu):5;s+=lab(24,540,'海邊旅館',cnt(0),'',c===0)+lab(326,436,'坡下商店街',cnt(1),c>0?'':to(M[0].d),c===1)+lab(560,752,'櫻花河堤',cnt(2),c>1?'':to(M[1].d),c===2)+lab(940,316,'雨中的車站',cnt(3),c>2?'':to(M[2].d),c===3)+(ex?lab(1376,676,'N3 考試',dm(C.S.set.exN3),''):'')+lab(1444,440,'山上溫泉街',cnt(4),'',c===4)+(ex?lab(1360,40,'N2 考試',dm(C.S.set.exN2),''):'');
   // 我在這裡
   s+=`<g pointer-events="none">${O(me[0].toFixed(0),me[1].toFixed(0),20,'none','class="ring" stroke="#e8452c" stroke-width="6"')}${person(me[0],me[1]-22,.78,'#2c4a6b')}${R(me[0]+3,me[1]-76,18,31,'#c8402c','rx="5"')}</g>`;
   return{svg:`<svg class="art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="全程地圖，由海邊旅館到山門">${s}</svg>`,x:me[0]/1600}}
