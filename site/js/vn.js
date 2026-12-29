@@ -2,8 +2,8 @@
 // 進度存在 S.vn：cur＝自動存檔　slots＝手動存檔三格　w＝學過的字（進複習）　done＝完成的章　r＝走過的線
 import{$,$$,esc,ruby,plain,toast,confirmBox,shuffle,dlabel}from'./util.js';
 import*as C from'./core.js';import{KANA}from'./kana.js';import{play,stop}from'./audio.js';import{bg,cast,photo}from'./vn-art.js';
-import{CH as C1,LEX as L1,CAST,ALIAS}from'./vn-ch1.js';import{CH as C2,LEX as L2}from'./vn-ch2.js';
-export const CHS=[C1,C2];const LEX={...L1,...L2},LX={c1:L1,c2:L2};
+import{CH as C1,LEX as L1,CAST,ALIAS}from'./vn-ch1.js';import{CH as C2,LEX as L2}from'./vn-ch2.js';import{CH as C3,LEX as L3}from'./vn-ch3.js';
+export const CHS=[C1,C2,C3];const LEX={...L1,...L2,...L3},LX={c1:L1,c2:L2,c3:L3};
 /* 上一章完咗先開下一章 */
 const open=i=>i===0||vnDone(CHS[i-1].id),nextCh=()=>CHS.find((c,i)=>open(i)&&!vnDone(c.id));
 const V=()=>C.S.vn||(C.S.vn=C.cleanVn({}));
@@ -56,7 +56,7 @@ function run(){if(!playing)return;queueMicrotask(measure);for(let g=0;g<80;g++){
     if(c.learn)return learn(c);if(c.pick)return pick(c);if(c.tiles)return tiles(c.tiles);if(c.walk)return walk(c.walk);if(c.card)return card(c.card);if(c.photo)return pic();if(c.page)return page(c);if(c.board)return board(c);if(c.read)return readCard(c.read);if(c.ask)return ask(c);if(c.end)return end();
     if(c.go){G.n=c.go;G.i=0;continue}G.i++}}
 const tap=f=>{wait=f;$('.vn-box',el).classList.add('go');if(ff)timer=setTimeout(()=>wait===f&&f(),70)};
-const PORT=['nagi','akari','wataru','oomori','maru'];
+const PORT=['nagi','akari','wataru','oomori','maru','coat'];
 function speak(c){if(PORT.includes(c.s))setCh([c.s,c.f||'n']);push(c.s,c.t,c.j);
   if(c.t!=null){box({s:c.s,t:c.t});return tap(next)}
   const hp=G.f.help;box({s:c.s,j:1,html:line(c.j,known()),f:`<button data-say2>再聽</button>${c.h&&hp?`<button data-hint>${hp==='maru'?'問まる（一條魚）':'問あかり'}</button>`:''}`});if(!ff)say(c.s,c.a);tap(next)}
@@ -103,7 +103,7 @@ const cardsMsg=()=>wordsOpen()?'佢哋會排喺新卡最前面，用你平時嘅
 const ffs=()=>{const b=$('[data-m=ff]',el);b&&b.setAttribute('aria-pressed',ff)};
 const ov=h=>{const o=$('.vn-ov',el);o.innerHTML=h?`<div class="vn-pan" role="dialog" aria-modal="true">${h}<button class="x" data-x>返去遊戲</button></div>`:'';o.hidden=!h;h&&$('[data-x]',o).focus({preventScroll:true})};
 const slotT=s=>s?`${esc(SC[s.bg]||'')}・${dlabel(s.d)}・識 ${s.k.length} 個字`:'空';
-const SC={desk:'開頭',train:'火車上',platform:'月台',waiting:'候車室',street:'街上',cat:'貓嗰度',diner:'とんび食堂',harbor:'漁港',harborN:'夜晚嘅漁港',inn:'民宿門口',hall:'走廊',room:'房入面',roomD:'朝早，房入面',hallD:'朝早，走廊',streetE:'黃昏，街上'};
+const SC={desk:'開頭',train:'火車上',platform:'月台',waiting:'候車室',street:'街上',cat:'貓嗰度',diner:'とんび食堂',harbor:'漁港',harborN:'夜晚嘅漁港',inn:'民宿門口',hall:'走廊',room:'房入面',roomD:'朝早，房入面',hallD:'朝早，走廊',streetE:'黃昏，街上',platformN:'夜晚嘅月台',platformE:'夜晚嘅月台'};
 const menu={log:()=>{ov(`<h2>紀錄</h2><div class="vn-log">${log.map(x=>`<p>${x.s?`<b>${who(x.s)}</b>`:''}${x.j?`<span class="jl" lang="ja">${line(x.j,known())}</span>`:esc(x.t||'')}</p>`).join('')}</div>`);const l=$('.vn-log',el);l.scrollTop=l.scrollHeight},
  save:()=>ov(`<h2>存檔</h2><p>平時會自動存。想試另一個選擇之前，可以喺度留一格。</p><div class="vn-sl">${[0,1,2].map(i=>{const s=V().slots[i];return`<div><b>${i+1}</b><span>${slotT(s)}</span><button data-sv="${i}">存入</button><button data-ld="${i}"${s?'':' disabled'}>讀取</button></div>`}).join('')}</div>`),
  set:()=>{const o=V().opt,sg=(k,l,a)=>`<h3>${l}</h3><div class="seg">${a.map(([v,t])=>`<button data-o="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${t}</button>`).join('')}</div>`;ov('<h2>設定</h2>'+sg('ro','假名上面嘅讀音',[['1','淨係標我未學嘅'],['2','全部標'],['0','唔標']])+sg('au','日文自動讀出嚟',[['1','讀'],['0','唔讀']])+sg('sp','文字',[['1','逐個字出'],['0','即刻出晒']]))},

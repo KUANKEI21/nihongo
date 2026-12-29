@@ -1,6 +1,6 @@
 // 離線：程式和資料「先用快取、背景更新」；音檔聽過就留著
-const V='n-19',A='audio-2';
-const CORE=['./','index.html','css/style.css','css/road.css','css/vn.css','manifest.webmanifest','torii.svg','data/index.json','data/vocab.json','data/kanji.json','data/phon.json','data/hooks.json','data/series.json','data/vn.json',...['main','util','core','kana','conj','cards','quiz','audio','home','course','practice','exam','library','write','speech','memory','kanastory','art','road','books','map','series','vn','vn-art','vn-ch1','vn-ch2','ep-ramen'].map(f=>`js/${f}.js`)];
+const V='n-20',A='audio-2';
+const CORE=['./','index.html','css/style.css','css/road.css','css/vn.css','manifest.webmanifest','torii.svg','data/index.json','data/vocab.json','data/kanji.json','data/phon.json','data/hooks.json','data/series.json','data/vn.json',...['main','util','core','kana','conj','cards','quiz','audio','home','course','practice','exam','library','write','speech','memory','kanastory','art','road','books','map','series','vn','vn-art','vn-ch1','vn-ch2','vn-ch3','ep-ramen'].map(f=>`js/${f}.js`)];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^(n|audio)-/.test(x)&&x!==V&&x!==A).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.hostname==='api.github.com')return;

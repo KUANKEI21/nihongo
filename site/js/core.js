@@ -140,7 +140,7 @@ export const PH={kana:['假名集中','#d23f29','6 天連載故事，學會兩�
 
 /* ---------- 每日課表 ---------- */
 const P=(k,t,d,min,tag,href)=>({k,t,d,min,tag,href});
-const VCH=[['c1','一'],['c2','二']];   // 遊戲已寫好的章
+const VCH=[['c1','一'],['c2','二'],['c3','三']];   // 遊戲已寫好的章
 export const modeOf=ds=>S.mode[ds]||S.set.pace||'easy';
 // 模擬試卷排程
 export function paperPlan(){const k='pp';if(memo[k])return memo[k];const o={},a=prep3(),b=prep2(),sat=(d,n)=>{let x=d;while(wd(x)!==6)x=addD(x,1);return addD(x,7*n)},tue=(d,n)=>{let x=d;while(wd(x)!==2)x=addD(x,1);return addD(x,7*n)};

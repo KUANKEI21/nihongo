@@ -167,7 +167,7 @@ end2:['你反轉張明信片。後面貼住一張即影即有。',{photo:1},'係
 }};
 /* 未知道名之前，名牌寫甚麼；知道後由 set 的旗打開 */
 export const ALIAS={oomori:['mO','戴帽嘅阿伯'],maru:['mM','海豹'],nagi:['mN','深藍大褸嘅女人'],akari:['mA','紮頭巾嘅女仔'],wataru:['mW','孭箱嘅男人']};
-export const CAST={oomori:['大森',53],maru:['まる'],seal0:['？？？'],nagi:['凪',2],akari:['あかり',8],wataru:['渡',11],mine:['廚房入面',16],kiyo:['番台阿姨',16],car:['車廂廣播',52],you:['你',13],app:['翻譯 app']};
+export const CAST={oomori:['大森',53],maru:['まる'],seal0:['？？？'],nagi:['凪',2],akari:['あかり',8],wataru:['渡',11],coat:['黃色雨褸',8],door:['門入面',8],mine:['廚房入面',16],kiyo:['番台阿姨',16],car:['車廂廣播',52],you:['你',13],app:['翻譯 app']};
 /* 給 tools/tts.py：全部日文台詞 */
 export function linesOf(ch,lex){const o=[],V=s=>CAST[s]?.[1]||13,add=(v,t)=>t&&o.push([v,.9,t]);for(const n of Object.values(ch.nodes))for(const c of n){if(c.j)add(V(c.s),c.a);if(c.pick)c.pick.forEach(p=>p.j&&add(13,p.a||p.j+'。'));if(c.tiles)add(13,c.tiles.a);if(c.walk)add(53,c.walk.a)}ch.echo.forEach(e=>add(e[4],e[2]));for(const x of Object.values(lex))add(2,x.j);return o}
 export const lines=()=>linesOf(CH,LEX);
