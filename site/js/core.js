@@ -1,6 +1,6 @@
 // 狀態、儲存、同步、課程引擎
 import{$,fmt,pd,addD,diffD,wd,toM,load,toast,dlabel}from'./util.js';
-import{KANA}from'./kana.js';import{DAYS}from'./kanastory.js';
+import{KANA}from'./kana.js';import{DAYS}from'./kanastory.js';import{SHORTS,keysOf}from'./shorts.js';
 export let IX=null;export const L={};           // index.json 與課程表
 export async function loadIndex(){const[ix,se,vn]=await Promise.all([load('index'),load('series').catch(()=>null),load('vn').catch(()=>null)]);IX=ix;IX.series=se;IX.vn=vn;IX.lessons.forEach(l=>L[l.id]=l);buildUnits();return IX}
 
@@ -105,6 +105,27 @@ export const prep3=()=>addD(X3(),-20),prep2=()=>addD(X2(),-27);
 /* 凌晨還沒睡時，仍算前一天 */
 export function ctx(){const n=new Date(),nm=n.getHours()*60+n.getMinutes(),t=today();let w0=toM(S.set.wake),w1=toM(S.set.sleep);if(w1<=w0)w1+=1440;return nm+1440<w1?{ds:addD(t,-1),rel:nm+1440}:{ds:t,rel:nm}}
 export const learnDay=()=>ctx().ds;
+/* 一課拆做幾份，一份約十五分鐘，一日一份。只看已有的步驟紀錄，不另存；哪天做了哪一份記在 chk（鍵＝L＋單元次序＋第幾份） */
+const LP=[['開場、寓言',[0,1]],['會話、生詞',[2,3]],['文法 1、2',[4,5]],['文法 3、4',[6,7]],['聽力、閱讀、跟讀',[8,9,10]],['作文、小測',[11,12]]];
+export function parts(u){const st=S.les[u.id]?.st||[],dn=done(u.id),key=i=>'L'+String(u.i).padStart(3,'0')+String.fromCharCode(97+i);
+  if(u.k==='rev')return[{k:key(0),t:'測驗 30 題',st:[0],ok:dn,min:20,href:'#test/'+u.id}];
+  if(u.k==='kana'){const n=DAYS[u.n].s.length;return[...DAYS[u.n].s.map((s,i)=>({k:key(i),t:`第 ${i+1} 幕《${s.t}》`,st:[i],ok:st.includes(i),min:15,href:`#kanaday/${u.n}/${i}`})),{k:key(n),t:'總回想',st:[n],ok:dn,min:15,href:`#kanaday/${u.n}/${n}`}]}
+  return LP.map(([t,x],i)=>({k:key(i),t,st:x,ok:x.every(s=>st.includes(s))||i===5&&dn,min:15,href:`#lesson/${u.id}/${x.find(s=>!st.includes(s))??x[0]}`}))}
+/* 每課四個剔：故事、句型、聽讀、過關。假名日一幕一個剔 */
+export function ticks(u){const P=parts(u);return u.k!=='les'?P.map((p,i)=>[u.k==='rev'?'測驗':i===P.length-1?'總回想':'第 '+(i+1)+' 幕',p.ok]):[['故事',P[0].ok&&P[1].ok],['句型',P[2].ok&&P[3].ok],['聽讀',P[4].ok],['過關',P[5].ok]]}
+export const nextPart=()=>{const u=nextUnit();if(!u)return null;const P=parts(u),i=P.findIndex(p=>!p.ok);return{u,i:i<0?P.length-1:i,p:P[i<0?P.length-1:i],n:P.length}};
+const PK=/^L(\d{3})([a-h])$/,partOf=k=>{const m=k.match(PK),u=m&&UNITS[+m[1]],i=m?m[2].charCodeAt(0)-97:0,p=u&&parts(u)[i];return p?{u,i,p,n:parts(u).length}:null};
+export const partsOn=ds=>Object.keys(chk(ds)).map(partOf).filter(Boolean);
+// 剛做完某一步：如果那一份因此做齊，就記在今天（只在「平常」份量；其他份量照舊用課表的格）
+export function tickPart(id,step){const ds=learnDay(),u=UI[id];if(!u||modeOf(ds)!=='easy')return null;const P=parts(u),i=P.findIndex(p=>p.st.includes(step));if(i<0||!P[i].ok)return null;const c=S.chk[ds]||(S.chk[ds]={});c[P[i].k]=P[i].min;save();return{i,n:P.length}}
+/* 蓋印：那天做完過任何一樣。stamped＝有做完；came 之中沒有印的＝只打開過 */
+function did(){if(memo.did)return memo.did;const o=new Set();for(const d in S.chk)if(Object.keys(S.chk[d]).length)o.add(d);for(const k of['extra','tests'])for(const d in S[k])if(S[k][d]>0)o.add(d);for(const k of['units','reads'])for(const i in S[k])o.add(S[k][i]);for(const k of['w','done'])for(const i in S.vn[k])o.add(S.vn[k][i]);S.papers.forEach(p=>o.add(p.d));return memo.did=o}
+export const stamped=ds=>did().has(ds),opened=ds=>came().has(ds);
+/* 今天的鎮上短篇：讀過就是那篇；未讀就挑一篇有最多「快忘記的字」的。挑中後當天不變（記在這部裝置） */
+const SK='nihongo-short',cardOf=k=>S.cards[IX.vn?.ids?.[k]];
+export function shortFor(ds){const rd=SHORTS.find(s=>S.reads[s.id]===ds);if(rd)return rd;try{const h=JSON.parse(localStorage.getItem(SK)||'null'),s=h&&h.d===ds&&SHORTS.find(x=>x.id===h.id);if(s)return s}catch(e){}
+  const soon=addD(ds,2),sc=s=>keysOf(s).reduce((a,k)=>{const c=cardOf(k);return a+(c?c.d<=soon?3:1:0)},0),nw=SHORTS.filter(s=>!S.reads[s.id]),s=nw.length?nw.reduce((a,b)=>sc(b)>sc(a)?b:a):SHORTS.reduce((a,b)=>S.reads[b.id]<S.reads[a.id]?b:a);
+  try{localStorage.setItem(SK,JSON.stringify({d:ds,id:s.id}))}catch(e){}return s}
 export const isOff=ds=>!!S.off[ds];
 export const studyDay=ds=>S.set.study.includes(wd(ds))&&!isOff(ds);
 // 從今天起，把未完成的單元排到每個上課日（N2 課要等 N3 考完才開始）
@@ -140,7 +161,6 @@ export const PH={kana:['假名集中','#d23f29','6 天連載故事，學會兩�
 
 /* ---------- 每日課表 ---------- */
 const P=(k,t,d,min,tag,href)=>({k,t,d,min,tag,href});
-const VCH=[['c1','一'],['c2','二'],['c3','三']];   // 遊戲已寫好的章
 export const modeOf=ds=>S.mode[ds]||S.set.pace||'easy';
 // 模擬試卷排程
 export function paperPlan(){const k='pp';if(memo[k])return memo[k];const o={},a=prep3(),b=prep2(),sat=(d,n)=>{let x=d;while(wd(x)!==6)x=addD(x,1);return addD(x,7*n)},tue=(d,n)=>{let x=d;while(wd(x)!==2)x=addD(x,1);return addD(x,7*n)};
@@ -158,9 +178,9 @@ export function periods(ds){const s=stage(ds),w=s.w,m=modeOf(ds);if(s.ph==='pre'
   const story=st?P('p7',`多讀：${st.zh}`,`${st.lv} 故事・${st.kind}。不查字典先讀完一次，再聽一次。`,45,'read','#story/'+st.id):P('p7','多讀：重讀一篇故事','挑一篇看過的，這次只聽不看。',45,'read','#library');
   if(m==='min')return[{...srs,min:20},P('p5','聽力 15 分鐘','連播最近幾課的會話，聽懂就好。',15,'listen','#listen')];
   if(isOff(ds))return[{...srs,min:20,d:'今天請假：只清到期卡，課程順延。'}];
-  if(m==='easy'&&s.ph!=='prep'){const u=nextUnit(),vn=VCH.find(c=>!S.vn.done[c[0]]),o=[{...srs,min:15,d:kana?'先把今天的新假名答對。':'到期的卡答完就好。'}];
-    if(vn)o.push(P('vn','帆待町：第'+vn[1]+'章','玩多少都可以，會自動存檔。',20,'read','#town'));
-    if(studyDay(ds)&&u)o.push(P('p2',unitName(u),'做一兩步就好，不必一天上完；下次由停下的地方繼續。',30,'input',unitHref(u)));else if(!vn)o.push(P('im','看喜歡的日文作品','不做筆記，看著開心就好。',30,'immerse'));return o}
+  if(m==='easy'&&s.ph!=='prep'){const sh=shortFor(ds),o=[P('sh',sh.t,S.reads[sh.id]&&S.reads[sh.id]!==ds?'這篇讀過，今天當重讀。':'鎮上短篇，讀完認回三個字。',3,'read','#short/'+sh.id)],dn=partsOn(ds),x=dn.length||ds!==learnDay()&&ds>=S.set.start&&ds<learnDay()?null:nextPart();
+    for(const q of x?[x]:dn)o.push(P(q.p.k,`${q.u.k==='les'?lname(q.u.id):unitName(q.u)}：${q.p.t}`,`第 ${q.i+1}／${q.n} 份`,q.p.min,q.u.k==='rev'?'exam':'input',q.p.href));
+    o.push({...srs,min:10,d:kana?'把認過的假名答一次。':'到期的卡答完就好。'});if(!x&&!dn.length)o.push(P('im','看喜歡的日文作品','不做筆記，看著開心就好。',30,'immerse'));return o}
   if(w===0&&!S.set.study.includes(0)){const b=behind();return[srs,...(b>0&&!['prep','solid','after'].includes(s.ph)?[P('mk',`補課：${unitName(nextUnit())}`,`目前落後 ${b} 課，今天補一課就好。`,90,'input',unitHref(nextUnit()))]:[]),im('休息日：動漫或日劇','看喜歡的作品就好，不做筆記。')]}
   const pp=paperPlan()[ds]||(w===6?levelPaper():null);
   if(pp){const plv=pp.slice(0,2).toUpperCase();return[P('ex',`完整模擬試卷：${plv} 第 ${pp.slice(3)} 回`,`照考試時間分科計時，約 ${PLEN[plv]} 分鐘，中間不停。`,PLEN[plv],'exam','#exam/'+pp),srs,P('p5','對答案＋錯題分析','每題寫出錯的原因：不認識的詞、文法、沒時間、聽漏。',45,'practice','#exam'),im('輕鬆聽力','動漫或廣播，放鬆腦袋。')]}
