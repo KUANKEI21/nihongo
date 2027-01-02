@@ -13,7 +13,7 @@ const startDay=()=>{const n=new Date();return n.getHours()<4?addD(today(),-1):to
 const defSet=()=>({start:startDay(),wake:'09:00',sleep:'01:00',busy:[],busyDays:[1,2,3,4,5],focus:60,shift:0,study:[1,2,3,4,5],cap:30,furi:1,rate:1,exN3:'2027-07-04',exN2:'2027-12-05',exam:0,pace:'easy'});
 const FAR='9000-01-01';   // 沒報名考試：沒有考期，不倒數、不追趕。舊有的考期設定仍留在 set 裡，不刪
 export const X3=()=>S.set.exam?S.set.exN3:FAR,X2=()=>S.set.exam?S.set.exN2:FAR;export const PACES=['easy','busy','full','min'];
-export const fresh=()=>({v:1,set:defSet(),cards:{},units:{},les:{},chk:{},extra:{},act:{},mode:{},off:{},tests:{},qs:{},papers:[],reads:{},memo:{},essays:{},custom:[],del:[],vn:cleanVn({}),upd:0});
+export const fresh=()=>({v:1,set:defSet(),cards:{},units:{},les:{},chk:{},extra:{},act:{},mode:{},off:{},tests:{},qs:{},papers:[],reads:{},memo:{},essays:{},custom:[],del:[],vn:cleanVn({}),ws:cleanWs({}),upd:0});
 export let S;
 let bad=false,onSaved=[];
 // 外來資料（設定連結、備份、雲端）一律驗證格式
@@ -26,6 +26,16 @@ const DK=/^\d{4}-\d{2}-\d{2}$/,LK2=/^n[2-5]-\d{2}$/,dt=v=>isD(v)?v:undefined,nv=
 export const vnName=x=>str(x,12).replace(/[<>"'&]/g,'').trim();
 const FK=/^\w{1,12}$/,snapV=x=>{x=obj(x);if(!/^c\d$/.test(x.c)||!FK.test(x.n))return null;const ls=(a,n)=>(Array.isArray(a)?a:[]).filter(v=>FK.test(v)).slice(0,n);return{c:x.c,n:x.n,i:Math.max(0,N(x.i)|0),f:mapO(x.f,FK,v=>typeof v==='number'?v:FK.test(v)?v:v===''?'':undefined),a:mapO(x.a,FK,nv),k:ls(x.k,99),u:ls(x.u,99),q:N(x.q),bg:FK.test(x.bg)?x.bg:'desk',ch:Array.isArray(x.ch)&&FK.test(x.ch[0])?[x.ch[0],FK.test(x.ch[1])?x.ch[1]:'n']:null,at:N(x.at),d:isD(x.d)?x.d:today()}};
 export function cleanVn(x){x=obj(x);const o=obj(x.opt),pk=(k,a,d)=>a.includes(o[k])?o[k]:d,sl=Array.isArray(x.slots)?x.slots:[];return{at:N(x.at),name:vnName(x.name),cur:x.cur?snapV(x.cur):null,slots:[0,1,2].map(i=>sl[i]?snapV(sl[i]):null),w:mapO(x.w,/^[^<>"'&]{1,80}$/,dt),done:mapO(x.done,/^c\d$/,dt),r:mapO(x.r,FK,v=>v?1:undefined),fin:mapO(x.fin,/^c\d$/,v=>snapV(v)||undefined),opt:{ro:pk('ro',['0','1','2'],'1'),au:pk('au',['0','1'],'1'),sp:pk('sp',['0','1'],'1')}}}
+/* 〈三秒〉：cur／slots＝存檔　tp＝錄過的聲（id→日期）　lt＝上次聽時亮了幾個字　mel＝你彈的四粒音　un＝未答的問題，跟存檔走 */
+const WK=/^w\d{1,2}$/,TP=/^w\d{1,2}[rt]_\w{1,20}$/,snapW=x=>{x=obj(x);if(!WK.test(x.c)||!FK.test(x.n))return null;const fk=(v,d)=>FK.test(v)?v:d;return{c:x.c,n:x.n,i:Math.max(0,N(x.i)|0),f:mapO(x.f,FK,v=>typeof v==='number'?nv(v):FK.test(v)?v:undefined),k:(Array.isArray(x.k)?x.k:[]).filter(v=>FK.test(v)).slice(0,300),un:cleanUn(x.un),bg:fk(x.bg,'black'),cg:fk(x.cg,''),m:fk(x.m,'off'),ch:Array.isArray(x.ch)&&FK.test(x.ch[0])?[x.ch[0],fk(x.ch[1],'n')]:null,at:N(x.at),d:isD(x.d)?x.d:today()}};
+const cleanUn=x=>mapO(x,FK,v=>str(v,60).replace(/[<>]/g,'')||undefined);
+export function cleanWs(x){x=obj(x);const o=obj(x.opt),pk=(k,a,d)=>a.includes(o[k])?o[k]:d,sl=Array.isArray(x.slots)?x.slots:[],ml=Array.isArray(x.mel)&&x.mel.length===4&&x.mel.every(v=>Number.isInteger(v)&&v>=0&&v<8);return{at:N(x.at),cur:x.cur?snapW(x.cur):null,slots:[0,1,2].map(i=>sl[i]?snapW(sl[i]):null),done:mapO(x.done,WK,dt),fin:mapO(x.fin,WK,v=>snapW(v)||undefined),mel:ml?x.mel.slice():null,tp:mapO(x.tp,TP,dt),lt:mapO(x.lt,TP,nv),un:cleanUn(x.un),opt:{ro:pk('ro',['0','1','2'],'1'),au:pk('au',['0','1'],'1'),sp:pk('sp',['0','1'],'1'),mu:pk('mu',['0','1'],'1'),tm:pk('tm',['0','1'],'1')}}}
+/* 兩個故事，同一份進度：winter＝〈三秒〉　town＝帆待町。只記在這部裝置 */
+const WLK='nihongo-world';export const world=()=>{try{return localStorage.getItem(WLK)==='town'?'town':'winter'}catch(e){return'winter'}};
+export const setWorld=w=>{w=w==='town'?'town':'winter';try{localStorage.setItem(WLK,w)}catch(e){}document.documentElement.dataset.world=w;memo={};return w};
+let wsEps=[];export const setWsEps=a=>{wsEps=a};
+// 今天那一集：今天玩完的就是它；否則是下一集；全部玩完回傳 null
+const wsFor=ds=>{const e=wsEps.find(x=>S.ws.done[x.id]===ds);return e||(ds>=learnDay()?wsEps.find(x=>!S.ws.done[x.id]):null)||null};
 S=fresh();
 export const norm=r=>{r=obj(r);const s=fresh();s.set=cleanSet(r.set);s.upd=N(r.upd);if(r.resetAt)s.resetAt=N(r.resetAt);
   s.cards=mapO(r.cards,/^[^<>"'&]{1,80}$/,c=>c&&isD(c.d)?{s:N(c.s),n:N(c.n),...(c.l?{l:N(c.l)}:{}),...(/^(?:[0-9a-z]{2}[0-3])+$/.test(c.h)?{h:c.h.slice(-180)}:{}),d:c.d,f:isD(c.f)?c.f:c.d}:undefined);
@@ -36,7 +46,7 @@ export const norm=r=>{r=obj(r);const s=fresh();s.set=cleanSet(r.set);s.upd=N(r.u
   s.essays=mapO(r.essays,LK2,e=>{e=obj(e);return{t:str(e.t,4000),at:N(e.at),c:Array.isArray(e.c)?e.c.map(N):[]}});
   s.custom=(Array.isArray(r.custom)?r.custom:[]).filter(c=>c&&/^c\w+$/.test(c.id)).map(c=>({id:c.id,w:str(c.w,60),r:str(c.r,60),m:str(c.m)}));s.del=(Array.isArray(r.del)?r.del:[]).filter(x=>/^\w{1,30}$/.test(x)).slice(-2000);
   s.papers=(Array.isArray(r.papers)?r.papers:[]).filter(p=>p&&/^n[2-5]-\d$/.test(p.id)&&isD(p.d)).map(p=>({id:p.id,lv:p.id.slice(0,2).toUpperCase(),d:p.d,at:N(p.at),k:N(p.k),r:N(p.r),l:N(p.l),avg:N(p.avg),min:N(p.min),full:p.full?1:0,safe:!!p.safe,...(p.a?{a:mapO(p.a,/^[vgrl]\d{1,3}$/,nv)}:{})}));
-  s.vn=cleanVn(r.vn);
+  s.vn=cleanVn(r.vn);s.ws=cleanWs(r.ws);
   if(Array.isArray(r.conj))s.conj=r.conj.filter(x=>/^[\u3040-\u9fff：]{1,10}$/.test(x));return s};
 try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r)S=norm(r)}catch(e){}
 export const isNew=()=>!S.upd;
@@ -58,6 +68,7 @@ export function merge(a,bRaw){const b=norm(fromOld(JSON.parse(JSON.stringify(bRa
   r.del=[...new Set([...(a.del||[]),...(b.del||[])])].slice(-2000);const dl=new Set(r.del),uni=(x,y,f)=>[...new Map([...(x||[]),...(y||[])].map(o=>[f(o),o])).values()];
   r.custom=uni(b.custom,a.custom,o=>o.id).filter(o=>!dl.has(o.id));r.papers=uni(b.papers,a.papers,o=>o.at||o.d+o.id).sort((x,y)=>(x.at||0)-(y.at||0)).slice(-80);
   {const x=cleanVn(a.vn),y=r.vn,n=x.at>=y.at?x:y,m=n===x?y:x,early=k=>{for(const[i,d]of Object.entries(m[k]))if(!n[k][i]||d<n[k][i])n[k][i]=d};early('w');early('done');n.r={...m.r,...n.r};n.fin={...m.fin,...n.fin};n.slots=n.slots.map((s,i)=>s||m.slots[i]);n.name=n.name||m.name;r.vn=n}
+  {const x=cleanWs(a.ws),y=r.ws,n=x.at>=y.at?x:y,m=n===x?y:x;for(const k of['done','tp'])for(const[i,d]of Object.entries(m[k]))if(!n[k][i]||d<n[k][i])n[k][i]=d;for(const[i,v]of Object.entries(m.lt))n.lt[i]=Math.max(v,n.lt[i]||0);n.fin={...m.fin,...n.fin};n.slots=n.slots.map((s,i)=>s||m.slots[i]);n.cur=n.cur||(m.cur&&!n.done[m.cur.c]?m.cur:null);n.mel=n.mel||m.mel;r.ws=n}
   r.upd=Math.max(a.upd||0,b.upd||0);return r}
 
 /* ---------- 選用同步：GitHub Gist（私人） ---------- */
@@ -119,7 +130,7 @@ export const partsOn=ds=>Object.keys(chk(ds)).map(partOf).filter(Boolean);
 // 剛做完某一步：如果那一份因此做齊，就記在今天（只在「平常」份量；其他份量照舊用課表的格）
 export function tickPart(id,step){const ds=learnDay(),u=UI[id];if(!u||modeOf(ds)!=='easy')return null;const P=parts(u),i=P.findIndex(p=>p.st.includes(step));if(i<0||!P[i].ok)return null;const c=S.chk[ds]||(S.chk[ds]={});c[P[i].k]=P[i].min;save();return{i,n:P.length}}
 /* 蓋印：那天做完過任何一樣。stamped＝有做完；came 之中沒有印的＝只打開過 */
-function did(){if(memo.did)return memo.did;const o=new Set();for(const d in S.chk)if(Object.keys(S.chk[d]).length)o.add(d);for(const k of['extra','tests'])for(const d in S[k])if(S[k][d]>0)o.add(d);for(const k of['units','reads'])for(const i in S[k])o.add(S[k][i]);for(const k of['w','done'])for(const i in S.vn[k])o.add(S.vn[k][i]);S.papers.forEach(p=>o.add(p.d));return memo.did=o}
+function did(){if(memo.did)return memo.did;const o=new Set();for(const d in S.chk)if(Object.keys(S.chk[d]).length)o.add(d);for(const k of['extra','tests'])for(const d in S[k])if(S[k][d]>0)o.add(d);for(const k of['units','reads'])for(const i in S[k])o.add(S[k][i]);for(const k of['w','done'])for(const i in S.vn[k])o.add(S.vn[k][i]);for(const i in S.ws.done)o.add(S.ws.done[i]);S.papers.forEach(p=>o.add(p.d));return memo.did=o}
 export const stamped=ds=>did().has(ds),opened=ds=>came().has(ds);
 /* 今天的鎮上短篇：讀過就是那篇；未讀就挑一篇有最多「快忘記的字」的。挑中後當天不變（記在這部裝置） */
 const SK='nihongo-short',cardOf=k=>S.cards[IX.vn?.ids?.[k]];
@@ -178,7 +189,7 @@ export function periods(ds){const s=stage(ds),w=s.w,m=modeOf(ds);if(s.ph==='pre'
   const story=st?P('p7',`多讀：${st.zh}`,`${st.lv} 故事・${st.kind}。不查字典先讀完一次，再聽一次。`,45,'read','#story/'+st.id):P('p7','多讀：重讀一篇故事','挑一篇看過的，這次只聽不看。',45,'read','#library');
   if(m==='min')return[{...srs,min:20},P('p5','聽力 15 分鐘','連播最近幾課的會話，聽懂就好。',15,'listen','#listen')];
   if(isOff(ds))return[{...srs,min:20,d:'今天請假：只清到期卡，課程順延。'}];
-  if(m==='easy'&&s.ph!=='prep'){const sh=shortFor(ds),o=[P('sh',sh.t,S.reads[sh.id]&&S.reads[sh.id]!==ds?'這篇讀過，今天當重讀。':'鎮上短篇，讀完認回三個字。',3,'read','#short/'+sh.id)],dn=partsOn(ds),x=dn.length||ds!==learnDay()&&ds>=S.set.start&&ds<learnDay()?null:nextPart();
+  if(m==='easy'&&s.ph!=='prep'){const we=world()==='winter'&&wsFor(ds),sh=we?null:shortFor(ds),o=[we?P('ws',`〈三秒〉第 ${we.no} 集`,S.ws.done[we.id]===ds?we.t:'一集大約八分鐘，學過的字會進複習。',8,'read','#town'):P('sh',sh.t,S.reads[sh.id]&&S.reads[sh.id]!==ds?'這篇讀過，今天當重讀。':'鎮上短篇，讀完認回三個字。',3,'read','#short/'+sh.id)],dn=partsOn(ds),x=dn.length||ds!==learnDay()&&ds>=S.set.start&&ds<learnDay()?null:nextPart();
     for(const q of x?[x]:dn)o.push(P(q.p.k,`${q.u.k==='les'?lname(q.u.id):unitName(q.u)}：${q.p.t}`,`第 ${q.i+1}／${q.n} 份`,q.p.min,q.u.k==='rev'?'exam':'input',q.p.href));
     o.push({...srs,min:10,d:kana?'把認過的假名答一次。':'到期的卡答完就好。'});if(!x&&!dn.length)o.push(P('im','看喜歡的日文作品','不做筆記，看著開心就好。',30,'immerse'));return o}
   if(w===0&&!S.set.study.includes(0)){const b=behind();return[srs,...(b>0&&!['prep','solid','after'].includes(s.ph)?[P('mk',`補課：${unitName(nextUnit())}`,`目前落後 ${b} 課，今天補一課就好。`,90,'input',unitHref(nextUnit()))]:[]),im('休息日：動漫或日劇','看喜歡的作品就好，不做筆記。')]}
