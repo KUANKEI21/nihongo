@@ -3,7 +3,7 @@
 let A=null,out,bm,bs,bv,rv,on=true,cur=null,tick=0,clip=null,tok=0,mel=null;
 const hz=m=>440*2**((m-69)/12),R=(a,b)=>a+Math.random()*(b-a);
 export const SCALE=[60,62,64,67,69,72,74,76],DEF=[2,4,5,3];   // 八粒鍵；未彈過時的四粒音
-export const SFX=['door','steps','horn','bell','wind','click','shovel','string','clap','drip','knock','theme'];
+export const SFX=['door','steps','horn','bell','wind','click','shovel','string','clap','drip','knock','ting','temple','theme'];
 export const BGM=['cold','warm','night','tense','song','off'];
 const G=(v,to)=>{const g=A.createGain();g.gain.value=v;if(to)g.connect(to);return g};
 /* 換一個 AudioContext（測試用離線的） */
@@ -51,6 +51,12 @@ S.mute=t=>{[0,.3,.45,.9,1.2,1.35,1.8,2.25].forEach((u,i)=>thud(t+u,i%3?300:240,.
 S.reh=S.show=t=>{hiss(t,1.1,{f:900,f2:2400,q:.8,v:.16,a:.8,wet:.3});hiss(t+1.35,1.5,{f:1900,f2:600,q:.7,v:.14,a:.12,wet:.4})};S.plat=t=>{for(let i=0;i<12;i++)hiss(t+i*.22,.19,{f:R(380,900),q:1.6,v:R(.1,.24),a:.04});crunch(t+.4,.5);crunch(t+1.5,.5)};
 S.echo=t=>{S.wind(t,4,.5);[0,.55,1.05].forEach((u,i)=>{const v=.15/(i*1.8+1);tone(t+.2+u,.3,175,{v,f2:160,type:'triangle',wet:.9});tone(t+.62+u,.34,196,{v,f2:150,type:'triangle',wet:.9})})};
 S.driver=t=>{[0,2,4,5,4,2,0].forEach((n,i)=>{const o=A.createOscillator(),l=A.createOscillator(),g=G(5),b=A.createBiquadFilter(),e=G(0,bs),u=t+i*.48,f=hz(50+[0,3,5,7,10,12][n]);o.type='sawtooth';o.frequency.value=f;l.frequency.value=5.6;l.connect(g);g.connect(o.frequency);b.type='bandpass';b.frequency.value=640;b.Q.value=1.6;e.gain.setValueAtTime(0,u);e.gain.linearRampToValueAtTime(.16,u+.1);e.gain.linearRampToValueAtTime(0,u+.5);o.connect(b);b.connect(e);e.connect(G(.3,rv));for(const x of[o,l]){x.start(u);x.stop(u+.52)}});hiss(t,3.6,{f:120,q:1,v:.2,a:.4})};
+S.ting=t=>{tone(t,.9,3140,{v:.1,wet:.5});tone(t+.002,.5,4730,{v:.05,wet:.4});tone(t+.07,.35,3390,{v:.03,wet:.3})};
+S.temple=(t,v=1)=>{for(const[f,a,d]of[[92,.34,6],[93.1,.26,6],[184,.16,4],[251,.1,2.6],[367,.06,1.6]])tone(t,d,f,{v:a*v,a:.012,wet:.7});thud(t,120,.3*v)};S.joya=t=>{S.temple(t);hiss(t+3.1,.25,{f:1600,f2:3200,q:2,v:.08,a:.05})};
+S.soba=t=>{for(let i=0;i<9;i++)hiss(t+R(0,2.6),R(.35,.8),{f:R(700,1100),f2:R(2200,3800),q:3,v:R(.08,.2),a:.08})};
+S.boat=t=>{for(let i=0;i<14;i++)tone(t+i*.24,.2,58,{v:.1,type:'triangle',wet:0});[0,3,5,3,7,5,2,0].forEach((n,i)=>{const f=hz(57+n);tone(t+.3+i*.34,.3,f,{v:.05,f2:f*.94,type:'sawtooth',a:.05,wet:.3})})};
+S.chik=t=>{const m=MEL();[0,1,2,0,1,2].forEach((k,i)=>{const f=hz(SCALE[m[k]]);tone(t+i*.62+(i>2?.7:0),.6,f,{v:.07,f2:f*.99,type:'triangle',a:.09,wet:.8})})};
+S.kidmo=t=>{for(let i=0;i<11;i++){const u=t+i*.24+R(0,.1),f=R(330,520);tone(u,.13,f,{v:.05,f2:f*1.2,type:'sawtooth',a:.02,wet:.5});tone(u+.15,.2,f*1.3,{v:.06,f2:f*.9,type:'sawtooth',a:.02,wet:.5})}};
 export const has=n=>n in S;
 export function sfx(n){if(!ac()||!S[n])return false;S[n](A.currentTime+.02);return true}
 export const key=i=>{if(ac())piano(A.currentTime+.01,SCALE[i]+12,.75,bs,.5)};

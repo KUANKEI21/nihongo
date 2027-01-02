@@ -2,13 +2,13 @@
 // 進度在 S.ws（core.js cleanWs）；學到的字寫入 S.vn.w，和帆待町共用複習。劇本指令一覽：tools/wscheck.mjs
 import{$,$$,esc,ruby,toast,confirmBox,dlabel}from'./util.js';
 import*as C from'./core.js';import{KANA}from'./kana.js';import{play,stop,url}from'./audio.js';import*as N from'./ws-snd.js';import{LEX,CAST}from'./ws-lex.js';
-import{EP as E1}from'./ws-e1.js';import{EP as E2}from'./ws-e2.js';import{EP as E3}from'./ws-e3.js';import{EP as E4}from'./ws-e4.js';import{EP as E5}from'./ws-e5.js';import{EP as E6}from'./ws-e6.js';import{EP as E7}from'./ws-e7.js';import{EP as E8}from'./ws-e8.js';
-export const EPS=[E1,E2,E3,E4,E5,E6,E7,E8];   // 加一集：新檔、這兩行、sw.js CORE
+import{EP as E1}from'./ws-e1.js';import{EP as E2}from'./ws-e2.js';import{EP as E3}from'./ws-e3.js';import{EP as E4}from'./ws-e4.js';import{EP as E5}from'./ws-e5.js';import{EP as E6}from'./ws-e6.js';import{EP as E7}from'./ws-e7.js';import{EP as E8}from'./ws-e8.js';import{EP as E9}from'./ws-e9.js';import{EP as E10}from'./ws-e10.js';import{EP as E11}from'./ws-e11.js';
+export const EPS=[E1,E2,E3,E4,E5,E6,E7,E8,E9,E10,E11];   // 加一集：新檔、這兩行、sw.js CORE
 C.setWsEps(EPS);export const world=C.world,setWorld=C.setWorld;
 const V=()=>C.S.ws,isDone=id=>!!V().done[id],open=i=>i===0||isDone(EPS[i-1].id),nextEp=()=>EPS.find((e,i)=>open(i)&&!isDone(e.id)),epOf=id=>EPS.find(e=>e.id===id);
 export const epList=()=>EPS.map((e,i)=>({no:e.no,t:open(i)?e.t:'？？？',done:isDone(e.id),cur:open(i)&&!isDone(e.id)}));
 const CN='零一二三四五六七八九十',cn=n=>n<11?CN[n]:String(n);
-const PORT=['chi','mio','min'],BGN={black:'開頭',station:'月台',lobby:'戲院大堂',stage:'戲院入面',room:'你間房',window:'窗邊',pier:'碼頭廣播室',cape:'海岬',bus:'巴士上面',stairs:'樓梯',diner:'食堂',front:'戲院門口',yard:'屋頂',slope:'海邊斜路',sloped:'海邊斜路',piern:'碼頭廣播室'};
+const PORT=['chi','mio','min'],BGN={black:'開頭',station:'月台',lobby:'戲院大堂',stage:'戲院入面',room:'你間房',window:'窗邊',pier:'碼頭廣播室',cape:'海岬',bus:'巴士上面',stairs:'樓梯',diner:'食堂',front:'戲院門口',yard:'屋頂',slope:'海邊斜路',sloped:'海邊斜路',piern:'碼頭廣播室',boat:'渡輪',shore:'對岸',studio:'琴室',studiod:'琴室',shrine:'神社',kotatsu:'婆婆屋企',loft:'放映室'};
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ── 假名和雪花 ── */
 const RO={},KID={};KANA.forEach(k=>{RO[k.g]=k.r;KID[k.g]=k.id});

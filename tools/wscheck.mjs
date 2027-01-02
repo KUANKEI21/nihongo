@@ -1,10 +1,10 @@
 // 〈三秒〉劇本靜態檢查：node tools/wscheck.mjs [1 3 …]　✕＝要改，！＝留意
 import fs from'fs';import path from'path';import{LEX,CAST}from'../site/js/ws-lex.js';import{SFX,BGM,has}from'../site/js/ws-snd.js';
 const D=path.dirname(new URL(import.meta.url).pathname)+'/../site/',pick=process.argv.slice(2).map(Number);
-const BG=['black','station','lobby','stage','room','window','pier','cape','bus','stairs','diner','front','yard','slope','sloped','piern'],CG=['keys','phones','ticket','scarf','bench','crowd'],FACE={chi:'nhsabc',mio:'nhsabez',min:'nhsw',yae:'nhsabc'},FK=/^\w{1,12}$/;
+const BG=['black','station','lobby','stage','room','window','pier','cape','bus','stairs','diner','front','yard','slope','sloped','piern','boat','shore','studio','studiod','shrine','kotatsu','loft'],CG=['keys','phones','ticket','scarf','bench','crowd','breakfast','reel','window2'],FACE={chi:'nhsabc',mio:'nhsabez',min:'nhsw',yae:'nhsabc'},FK=/^\w{1,12}$/;
 const CMD=['bg','cg','m','snd','show','hide','set','iff','go','un','unx','t','rec','n','learn','by','pick','q','sec','non','plan','nights','tape','fog','pool','ans','a','bad','hint','notes','pause','end'];
 const len=s=>[...String(s)].length,flags=new Set(),used=[],imgs=new Set();let bad=0,warn=0,learnt=new Set();
-for(let no=1;no<=8;no++){const f=D+`js/ws-e${no}.js`;if(!fs.existsSync(f)){console.log(`！第 ${no} 集未有檔案`);warn++;continue}const e=(await import(f)).EP,show=!pick.length||pick.includes(no);let at='';
+for(let no=1;no<=11;no++){const f=D+`js/ws-e${no}.js`;if(!fs.existsSync(f)){console.log(`！第 ${no} 集未有檔案`);warn++;continue}const e=(await import(f)).EP,show=!pick.length||pick.includes(no);let at='';
   const X=m=>{if(show){bad++;console.log(`✕ w${no} ${at} ${m}`)}},W=m=>{if(show){warn++;console.log(`！w${no} ${at} ${m}`)}};
   const txt=(s,w='旁白')=>{if(typeof s!=='string'||!s.trim())return X(w+'是空的');if(len(s)>60)X(`${w} ${len(s)} 字：${s.slice(0,18)}…`);if(/——|──/.test(s))W('破折號：'+s.slice(0,18));if(/兄妹|妹妹|哥哥/.test(s))X('禁字：'+s.slice(0,24))};
   const flag=(o,w)=>{for(const[k,v]of Object.entries(o||{})){if(!FK.test(k)||!(typeof v==='number'||FK.test(v)))X(`${w}旗標不合格 ${k}=${v}`);flags.add(k+'='+v)}};
