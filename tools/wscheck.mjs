@@ -1,7 +1,7 @@
 // 〈三秒〉劇本靜態檢查：node tools/wscheck.mjs [1 3 …]　✕＝要改，！＝留意
 import fs from'fs';import path from'path';import{LEX,CAST}from'../site/js/ws-lex.js';import{SFX,BGM,has}from'../site/js/ws-snd.js';
 const D=path.dirname(new URL(import.meta.url).pathname)+'/../site/',pick=process.argv.slice(2).map(Number);
-const BG=['black','station','lobby','stage','room','window','pier','cape','bus','stairs','diner','front','yard','slope','sloped','piern','boat','shore','studio','studiod','shrine','kotatsu','loft'],CG=['keys','phones','ticket','scarf','bench','crowd','breakfast','reel','window2'],FACE={chi:'nhsabc',mio:'nhsabez',min:'nhsw',yae:'nhsabc'},FK=/^\w{1,12}$/;
+const BG=['black','station','lobby','stage','room','window','pier','cape','bus','stairs','diner','front','yard','slope','sloped','piern','boat','boatn','shore','studio','studiod','shrine','kotatsu','loft'],CG=['keys','phones','ticket','scarf','bench','crowd','breakfast','reel','ferry','chi'],FACE={chi:'nhsabc',mio:'nhsabez',min:'nhsw',yae:'nhsabc'},FK=/^\w{1,12}$/;
 const CMD=['bg','cg','m','snd','show','hide','set','iff','go','un','unx','t','rec','n','learn','by','pick','q','sec','non','plan','nights','tape','fog','pool','ans','a','bad','hint','notes','pause','end'];
 const len=s=>[...String(s)].length,flags=new Set(),used=[],imgs=new Set();let bad=0,warn=0,learnt=new Set();
 for(let no=1;no<=11;no++){const f=D+`js/ws-e${no}.js`;if(!fs.existsSync(f)){console.log(`！第 ${no} 集未有檔案`);warn++;continue}const e=(await import(f)).EP,show=!pick.length||pick.includes(no);let at='';

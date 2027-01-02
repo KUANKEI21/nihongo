@@ -8,7 +8,7 @@ C.setWsEps(EPS);export const world=C.world,setWorld=C.setWorld;
 const V=()=>C.S.ws,isDone=id=>!!V().done[id],open=i=>i===0||isDone(EPS[i-1].id),nextEp=()=>EPS.find((e,i)=>open(i)&&!isDone(e.id)),epOf=id=>EPS.find(e=>e.id===id);
 export const epList=()=>EPS.map((e,i)=>({no:e.no,t:open(i)?e.t:'？？？',done:isDone(e.id),cur:open(i)&&!isDone(e.id)}));
 const CN='零一二三四五六七八九十',cn=n=>n<11?CN[n]:String(n);
-const PORT=['chi','mio','min'],BGN={black:'開頭',station:'月台',lobby:'戲院大堂',stage:'戲院入面',room:'你間房',window:'窗邊',pier:'碼頭廣播室',cape:'海岬',bus:'巴士上面',stairs:'樓梯',diner:'食堂',front:'戲院門口',yard:'屋頂',slope:'海邊斜路',sloped:'海邊斜路',piern:'碼頭廣播室',boat:'渡輪',shore:'對岸',studio:'琴室',studiod:'琴室',shrine:'神社',kotatsu:'婆婆屋企',loft:'放映室'};
+const PORT=['chi','mio','min'],BGN={black:'開頭',station:'月台',lobby:'戲院大堂',stage:'戲院入面',room:'你間房',window:'窗邊',pier:'碼頭廣播室',cape:'海岬',bus:'巴士上面',stairs:'樓梯',diner:'食堂',front:'戲院門口',yard:'屋頂',slope:'海邊斜路',sloped:'海邊斜路',piern:'碼頭廣播室',boat:'渡輪',boatn:'渡輪',shore:'對岸',studio:'琴室',studiod:'琴室',shrine:'神社',kotatsu:'婆婆屋企',loft:'放映室'};
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ── 假名和雪花 ── */
 const RO={},KID={};KANA.forEach(k=>{RO[k.g]=k.r;KID[k.g]=k.id});
