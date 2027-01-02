@@ -14,7 +14,7 @@
 .stage.wh{background:#dbe8f3;color:#22364d}.wh .view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 26%}.stage.vh.wh::after{background:linear-gradient(90deg,#eef5fbe6,#eef5fb99 22%,#eef5fb00 42%)!important}
 .wh .say{left:max(4vw,calc(50vw - 590px));width:min(300px,30vw)}.wh .say h1{font-weight:700;letter-spacing:.06em}.wh .say .kk{color:#98293a;font:700 19px/1.5 var(--ser)}.wh .say .dd{opacity:1;margin-top:4px}.wh .where{margin-bottom:6px!important;font-size:16px}.wh .pri{background:#22364d}.wh .pri:hover{background:#33506f}
 :root[data-theme=dark] .wh .view img{filter:brightness(.62) saturate(.9)}:root[data-theme=dark] .wh{color:#eef5fb}:root[data-theme=dark] .stage.vh.wh::after{background:linear-gradient(90deg,#0f1c2bd9,#0f1c2b8c 24%,#0f1c2b00 46%)!important}:root[data-theme=dark] .wh .say .kk{color:#ffc3c7}:root[data-theme=dark] .wh .pri{background:#eaf3fb;color:#22364d}
-@media(max-width:759px){.stage.vh.wh,.stage.vh.wh.sm{height:min(78svh,620px)}.wh .view img{object-position:27% 0}.stage.vh.wh::after{background:linear-gradient(#e6f0f800 40%,#e6f0f8f2 64%,#e6f0f8)!important}:root[data-theme=dark] .stage.vh.wh::after{background:linear-gradient(#0f1c2b00 40%,#0f1c2bf2 64%,#0f1c2b)!important}.wh .say{left:16px;right:16px;width:auto}.wh .say h1{font-size:52px!important;margin:0}.wh .where{margin:0!important}.wh .big1{margin-top:12px}}
+@media(max-width:759px){.stage.vh.wh,.stage.vh.wh.sm{height:min(78svh,620px)}.wh .view img{object-position:56% 0}.stage.vh.wh::after{background:linear-gradient(#e6f0f800 46%,#e6f0f8f2 66%,#e6f0f8)!important}:root[data-theme=dark] .stage.vh.wh::after{background:linear-gradient(#0f1c2b00 46%,#0f1c2bf2 66%,#0f1c2b)!important}.wh .say{left:16px;right:16px;width:auto}.wh .say h1{font-size:52px!important;margin:0}.wh .where{margin:0!important}.wh .big1{margin-top:12px}}
 /* ── 遊戲畫面 ── */
 body.ws-on>header{display:none}
 .ws{position:relative;height:100dvh;min-height:420px;overflow:hidden;background:#b9cfe1;color:var(--wi);user-select:none;-webkit-user-select:none;touch-action:manipulation;--mc:"Shippori Mincho B1","Hiragino Mincho ProN","Songti TC",serif}
@@ -82,3 +82,4 @@ body.ws-on>header{display:none}
 @media(prefers-reduced-motion:reduce){.ws *,.ws-tc,.ws-tc *{animation:none!important;transition:none!important}}
 
 @media(min-width:760px) and (max-height:520px){.ws-title{min-height:0}.ws-title .mn{left:auto;right:5%}}
+@media(max-width:559px){.wh .view img{height:auto;-webkit-mask:linear-gradient(#000 74%,#0000);mask:linear-gradient(#000 74%,#0000)}}
