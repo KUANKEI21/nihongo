@@ -1,4 +1,4 @@
-// 〈三秒〉劇本靜態檢查：node tools/wscheck.mjs [1 3 …]　✕＝要改，！＝留意
+// 〈終雪〉劇本靜態檢查：node tools/wscheck.mjs [1 3 …]　✕＝要改，！＝留意
 import fs from'fs';import path from'path';import{LEX,CAST}from'../site/js/ws-lex.js';import{SFX,BGM,has}from'../site/js/ws-snd.js';
 const D=path.dirname(new URL(import.meta.url).pathname)+'/../site/',pick=process.argv.slice(2).map(Number);
 const BG=['black','station','lobby','stage','room','window','pier','cape','bus','stairs','diner','front','yard','slope','sloped','piern','boat','boatn','shore','studio','studiod','shrine','kotatsu','loft'],CG=['keys','phones','ticket','scarf','bench','crowd','breakfast','reel','ferry','chi'],FACE={chi:'nhsabc',mio:'nhsabez',min:'nhsw',yae:'nhsabc'},FK=/^\w{1,12}$/;
@@ -29,4 +29,4 @@ for(let no=1;no<=11;no++){const f=D+`js/ws-e${no}.js`;if(!fs.existsSync(f)){cons
   const sz=L=>L.reduce((a,c)=>a+(typeof c==='string'?len(c):len(c?.t||'')+(c?.tape?c.tape.lines.reduce((x,l)=>x+len(l.t||l.j||''),0):0)),0),m={},lo=(n,f,st)=>{if(st.has(n))return 0;const k=n+f;if(m[k]!=null)return m[k];st.add(n);const g=edge[n]||[],r=sz(e.nodes[n])+(g.length?(f?Math.max:Math.min)(...g.map(x=>lo(x,f,st))):0);st.delete(n);return m[k]=r};if(show)console.log(`w${no} ${e.t}：節點 ${Object.keys(e.nodes).length}，一條路約 ${lo(e.start,0,new Set())} 至 ${lo(e.start,1,new Set())} 字`)}
 for(const[no,at,k]of used)if(!flags.has(k)&&(!pick.length||pick.includes(no))){bad++;console.log(`✕ w${no} ${at} iff ${k} 從來沒有設過`)}
 if(!pick.length){const no=Object.keys(LEX).filter(k=>!learnt.has(k));if(no.length){warn++;console.log('！字表有字沒有學過：'+no.join(' '))}const m=[...imgs,'key','key-m','key-home'].filter(n=>!fs.existsSync(D+`img/ws/${n}.webp`));if(m.length)console.log(`欠圖 ${m.length}：${m.join(' ')}`)}
-console.log(bad?`✕ ${bad} 處要改`:'OK 〈三秒〉劇本',`留意 ${warn}`);process.exit(bad?1:0);
+console.log(bad?`✕ ${bad} 處要改`:'OK 〈終雪〉劇本',`留意 ${warn}`);process.exit(bad?1:0);

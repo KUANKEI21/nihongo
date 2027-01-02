@@ -1,4 +1,4 @@
-/* 〈三秒〉和 winter 世界。雪白、冰藍、墨藍；紅色只給最要緊的 */
+/* 〈終雪〉和 winter 世界。雪白、冰藍、墨藍；紅色只給最要緊的 */
 :root{--wi:#22364d;--wm:#56728d;--ice:#c9dcec;--wr:#a3323e;--lamp:#f2c98a}
 :root[data-world=winter]{--bg:light-dark(#f6fafd,#101b29);--ink:light-dark(#22364d,#e5edf5);--mute:light-dark(#50697f,#a5b6c8);--card:light-dark(#e9f1f8,#1a2939);--card2:light-dark(#d9e6f1,#26394e);--line:light-dark(#cbdae7,#33475c);--red:#a3323e;--red2:light-dark(#98293a,#f2a0a6);--blue:light-dark(#2c5f8f,#9cc4ea);--night:#22364d}
 /* 頂欄 */

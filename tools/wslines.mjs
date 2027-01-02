@@ -1,4 +1,4 @@
-// 〈三秒〉要錄的句子：[聲, 語速, 文字]。tts.py 的 vn 段會讀。沒有錄音的角色（聲 0）跳過
+// 〈終雪〉要錄的句子：[聲, 語速, 文字]。tts.py 的 vn 段會讀。沒有錄音的角色（聲 0）跳過
 import fs from'fs';import path from'path';import{LEX,CAST}from'../site/js/ws-lex.js';
 const D=path.dirname(new URL(import.meta.url).pathname)+'/../site/js/',EP=await Promise.all(fs.readdirSync(D).filter(f=>/^ws-e\d+\.js$/.test(f)).sort().map(f=>import(D+f).then(m=>m.EP)));
 const v=s=>CAST[s]?CAST[s][1]:13,RB=/\{([^{}|]+)\|([^{}|]+)\}/g;

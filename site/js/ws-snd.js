@@ -1,4 +1,4 @@
-// 〈三秒〉的聲音：全部即場合成，沒有外部檔。bgm(mode)　sfx(name)　theme(mel,style)　key(i)　muffle(url)
+// 〈終雪〉的聲音：全部即場合成，沒有外部檔。bgm(mode)　sfx(name)　theme(mel,style)　key(i)　muffle(url)
 // 音量分三條：曲 bm、效果 bs、人聲 bv。第一次手勢後才會出聲；頁面隱藏就停
 let A=null,out,bm,bs,bv,rv,on=true,cur=null,tick=0,clip=null,tok=0,mel=null;
 const hz=m=>440*2**((m-69)/12),R=(a,b)=>a+Math.random()*(b-a);

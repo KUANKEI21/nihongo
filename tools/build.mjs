@@ -1,5 +1,5 @@
 // 由各內容檔產生 index.json 與 pool-*.json。node build.mjs
-import fs from'fs';import path from'path';import{conj,klass}from'../site/js/conj.js';import{LEX as LX1}from'../site/js/vn-ch1.js';import{LEX as LX2}from'../site/js/vn-ch2.js';import{LEX as LX3}from'../site/js/vn-ch3.js';import{LEX as WLX}from'../site/js/ws-lex.js';const LEX={...LX1,...LX2,...LX3,...Object.fromEntries(Object.entries(WLX).map(([k,v])=>['s_'+k,v]))};   // s_＝〈三秒〉
+import fs from'fs';import path from'path';import{conj,klass}from'../site/js/conj.js';import{LEX as LX1}from'../site/js/vn-ch1.js';import{LEX as LX2}from'../site/js/vn-ch2.js';import{LEX as LX3}from'../site/js/vn-ch3.js';import{LEX as WLX}from'../site/js/ws-lex.js';const LEX={...LX1,...LX2,...LX3,...Object.fromEntries(Object.entries(WLX).map(([k,v])=>['s_'+k,v]))};   // s_＝〈終雪〉
 const T=path.dirname(new URL(import.meta.url).pathname),D=T+'/../site/data/';
 const J=f=>JSON.parse(fs.readFileSync(f,'utf8')),W=(f,o)=>{fs.writeFileSync(D+f,JSON.stringify(o));console.log(f,Math.round(fs.statSync(D+f).size/1024)+'KB')};
 const RB=/\{([^{}|]+)\|([^{}|]+)\}/g,plain=s=>s.replace(RB,'$1'),kana=s=>s.replace(RB,'$2');
